@@ -49,6 +49,14 @@ canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rim" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+  <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>
+  <feMorphology in="solid" operator="dilate" radius="1.4" result="fat"/>
+  <feComposite in="fat" in2="solid" operator="out" result="edge"/>
+  <feFlood id="rimColour" flood-color="#ffffff" flood-opacity="0.75"/>
+  <feComposite in2="edge" operator="in" result="rimLine"/>
+  <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="rimLine"/></feMerge>
+</filter></svg>
 <div id="map" aria-label="Map of where you are"></div>
 <div id="veil"></div>
 <div class="layer" id="sunL"></div>
@@ -63,18 +71,18 @@ canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
   padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px)}
 body.ready #app{opacity:1;transform:none}
 .wrap{max-width:430px;margin:0 auto;display:flex;flex-direction:column;gap:14px;color:var(--card)}
+.top,.hero,.bal-wrap,.note{text-shadow:0 1px 2px rgba(0,0,0,.28),0 0 1px rgba(0,0,0,.12)}
 .top{display:flex;justify-content:space-between;align-items:baseline;padding:0 18px 0 4px;color:var(--small)}
 .top b{font-size:17px;font-weight:700}.top span{font-size:15px;font-weight:800}
 .hero{display:flex;flex-direction:column;gap:4px;padding:0 4px;color:var(--small)}
 .timeRow{display:flex;align-items:center;gap:12px}
 .g{position:relative;display:inline-block;font-weight:800;line-height:.95}
-.g .f{color:color-mix(in srgb,var(--clock) 55%,transparent);-webkit-text-stroke:1.5px color-mix(in srgb,var(--rim) 75%,transparent);
-  text-shadow:0 1px 0 rgba(255,255,255,.25),0 -1px 1px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.22),0 14px 30px rgba(0,0,0,.18)}
+.g{filter:drop-shadow(0 4px 10px rgba(0,0,0,.22)) drop-shadow(0 14px 30px rgba(0,0,0,.18))}
+.g .f{color:color-mix(in srgb,var(--clock) 55%,transparent);filter:url(#rim)}
 .g .s{position:absolute;left:0;top:0;color:transparent;
   background:linear-gradient(180deg,var(--hl) 0%,color-mix(in srgb,var(--hl) 75%,transparent) 18%,color-mix(in srgb,var(--hl) 30%,transparent) 38%,rgba(255,255,255,0) 56%,rgba(255,255,255,.15) 88%,rgba(255,255,255,.35) 100%);
   -webkit-background-clip:text;background-clip:text}
 .g.bal .f{color:color-mix(in srgb,var(--clock) 60%,transparent)}
-.g .nostroke{-webkit-text-stroke:0 transparent}
 #clock{font-size:100px;letter-spacing:-5px}
 .wline{font-size:17px;font-weight:700}.wline b{font-weight:800}
 .sline{font-size:15px;font-weight:600;color:var(--smallsub)}
@@ -117,7 +125,7 @@ body.ready #app{opacity:1;transform:none}
     <div class="bal-wrap">
       <span class="lbl">01 — Revolut balance</span>
       <div style="display:flex;align-items:baseline;gap:4px">
-        <span class="g bal" style="font-size:86px;letter-spacing:-5px"><span class="f"><span class="nostroke">€</span>62</span><span class="s" aria-hidden="true">€62</span></span>
+        <span class="g bal" style="font-size:86px;letter-spacing:-5px"><span class="f">€62</span><span class="s" aria-hidden="true">€62</span></span>
         <span class="g bal" style="font-size:30px;letter-spacing:-1px"><span class="f">.40</span><span class="s" aria-hidden="true">.40</span></span>
       </div>
       <span style="font-size:14px;color:var(--smallsub)">Revolut · sample until it's connected</span>
@@ -217,7 +225,7 @@ function applyLook(k) {
   const L = LOOKS[k], dark = lum(L.tint) < .45, r = document.documentElement.style, night = k === 'night';
   r.setProperty('--tint', L.tint); r.setProperty('--clock', L.clock); r.setProperty('--rim', L.rim); r.setProperty('--hl', L.hl);
   r.setProperty('--small', L.small); r.setProperty('--smallsub', rgba(L.small, .8)); r.setProperty('--card', L.card); r.setProperty('--cardsub', rgba(L.card, .72));
-  r.setProperty('--icon', L.icon);
+  r.setProperty('--icon', L.icon); $('rimColour').setAttribute('flood-color', L.rim);
   r.setProperty('--glass', dark ? rgba('#ffffff', (.06 + L.glass * .22).toFixed(3)) : rgba('#fffcf2', (.2 + L.glass * .55).toFixed(3)));
   r.setProperty('--edge', dark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.65)');
   r.setProperty('--veil', night ? .45 : .28);
