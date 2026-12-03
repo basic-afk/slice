@@ -19,9 +19,9 @@
 :root{--bg:#F1F1EE;--ink:#1C1B19;--mute:#5E5C57;--acc:#E8590C}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;font-family:'Inter Tight',system-ui,sans-serif;color:var(--ink);background:#000}
-#map{position:fixed;inset:0;opacity:0;transition:opacity .7s ease,filter 1.6s ease}
+#map{position:fixed;inset:0;opacity:0;transition:opacity 1.1s ease,filter 1.6s ease}
 #map.on{opacity:1}
-#globe{position:fixed;inset:0;width:100%;height:100%;transition:opacity .7s ease}
+#globe{position:fixed;inset:0;width:100%;height:100%;transition:opacity 1.1s ease}
 #globe.off{opacity:0;pointer-events:none}
 #veil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity 1.6s ease,background .6s}
 #wx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
@@ -66,7 +66,7 @@ body.settled #card{opacity:1;transform:none}
   </div>
   <div class="row"><span>Weather</span><span id="wxText">Loading weather…</span></div>
   <div class="row"><span>Location</span><span id="accText">Waiting…</span></div>
-  <small>Test build 2: Earth intro and weather backdrop. Dashboard cards come later.</small>
+  <small>Test build 3: Earth intro and weather backdrop. Dashboard cards come later.</small>
 </section>
 
 <style>
@@ -110,7 +110,7 @@ const log = msg => { const li = document.createElement('li'); li.textContent = (
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = n => new Promise(r => setTimeout(r, n));
 const DEFAULT = { lng: 4.7005, lat: 50.8798, acc: 20000, src: 'default (Leuven)' };
-let saved = null; try { saved = JSON.parse(localStorage.getItem('slice.lastLoc')); } catch (e) {}
+let saved = null; try { saved = JSON.parse(localStorage.getItem('slice.lastLoc2')); } catch (e) {}
 const now = new Date();
 $('date').textContent = String(now.getDate()).padStart(2,'0') + '.' + String(now.getMonth()+1).padStart(2,'0');
 const D2R = Math.PI / 180;
@@ -166,7 +166,7 @@ const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 160), new THREE.Sh
       day*=1.0-cloudShadow*0.35;
       float water=texture2D(waterTex,vUv).r;
       float spec=pow(max(dot(reflect(-sun,n),v),0.),40.)*water*0.55*dayMix;
-      vec3 moon=texture2D(dayTex,vUv).rgb*vec3(0.05,0.07,0.11);
+      vec3 moon=texture2D(dayTex,vUv).rgb*vec3(0.17,0.21,0.30)+vec3(0.01,0.015,0.03);
       vec3 night=lights*(1.0-cloudShadow*0.6)+moon;
       vec3 col=mix(night,day,dayMix)+vec3(1.,.93,.8)*spec;
       float rim=pow(1.-max(dot(n,v),0.),3.);
@@ -185,7 +185,7 @@ const clouds = new THREE.Mesh(new THREE.SphereGeometry(1.006, 128, 128), new THR
       float a=texture2D(cloudTex,vUv+vec2(cloudShift,0.)).r;
       float d=dot(normalize(vN),sun);
       float lit=smoothstep(-0.15,0.35,d);
-      vec3 c=mix(vec3(0.09,0.11,0.16),vec3(1.),lit);
+      vec3 c=mix(vec3(0.20,0.23,0.30),vec3(1.),lit);
       gl_FragColor=vec4(c,a*mix(0.45,0.95,lit));
     }`
 }));
@@ -212,7 +212,7 @@ scene.add(atmo);
   scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.7 }))); }
 
 // ---------- camera choreography ----------
-const NEAR = 2.0;   // hand over to the map while the texture is still sharp
+const NEAR = 2.5;   // hand over to the map while the texture is still sharp
 let FAR = 8;
 // far distance so the whole globe fits the screen width, like the lock screen
 const fitFar = () => { const halfW = Math.atan(Math.tan(17.5 * D2R) * camera.aspect); FAR = Math.max(4.2, 1 / Math.sin(halfW * 0.86)); };
@@ -226,13 +226,15 @@ function placeCamera() {
   const target = new THREE.Vector3(0, lift * Math.max(0, camDist - NEAR) / (FAR - NEAR), 0);
   camera.lookAt(target);
 }
+let goal = null;
 function zoomTo(p, done) {
+  goal = p;
   const from = { lat: camLat, lng: camLng, dist: camDist };
-  let dLng = ((p.lng - from.lng + 540) % 360) - 180;
   const dur = reduce ? 1 : 2600, start = performance.now();
   anim = now => {
     const t = Math.min((now - start) / dur, 1), e = ease(t), turn = ease(Math.min(t * 1.25, 1));
-    camLat = from.lat + (p.lat - from.lat) * turn;
+    const dLng = ((goal.lng - from.lng + 540) % 360) - 180;
+    camLat = from.lat + (goal.lat - from.lat) * turn;
     camLng = from.lng + dLng * turn;
     camDist = from.dist + (NEAR - from.dist) * e;
     atmoMat.uniforms.fade.value = 1 - e * 0.85;
@@ -263,7 +265,7 @@ const map = new maplibregl.Map({ container: 'map', interactive: false, attributi
     layers: [ { id: 'bg', type: 'background', paint: { 'background-color': '#000000' } },
       { id: 'esri', type: 'raster', source: 'esri', paint: { 'raster-fade-duration': 0 } },
       { id: 's2', type: 'raster', source: 's2', maxzoom: 12, paint: { 'raster-fade-duration': 0 } },
-      { id: 'lights', type: 'raster', source: 'lights', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': 0.85 } } ] } });
+      { id: 'lights', type: 'raster', source: 'lights', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 7.5, 0] } } ] } });
 let mapReady = false;
 map.once('load', () => { mapReady = true; log('Map ready'); });
 map.on('error', e => { if (e && e.sourceId) return; });
@@ -276,8 +278,8 @@ function nightAt(p) { return dirOf(p.lat, p.lng).dot(uniforms.sun.value) < -0.05
 function setMapNight(on) {
   if (!mapReady) return;
   for (const id of ['esri', 's2']) {
-    map.setPaintProperty(id, 'raster-brightness-max', on ? 0.32 : 1);
-    map.setPaintProperty(id, 'raster-saturation', on ? -0.4 : 0);
+    map.setPaintProperty(id, 'raster-brightness-max', on ? 0.6 : 1);
+    map.setPaintProperty(id, 'raster-saturation', on ? -0.3 : 0);
   }
   map.setLayoutProperty('lights', 'visibility', on ? 'visible' : 'none');
 }
@@ -294,12 +296,13 @@ function tryFly() {
   zoomTo(used, handoff);
 }
 function handoff() {
+  used = goal || used;
   const go = () => {
     setMapNight(nightAt(used));
     map.jumpTo({ center: [used.lng, used.lat], zoom: handoffZoom(used) });
     $('map').classList.add('on'); canvas.classList.add('off');
-    setTimeout(() => { globeLive = false; }, 800);
-    map.easeTo({ center: [used.lng, used.lat], zoom: zoomFor(used.acc), duration: reduce ? 0 : 3000, easing: t => 1 - Math.pow(1 - t, 2.2) });
+    setTimeout(() => { globeLive = false; }, 1200);
+    map.easeTo({ center: [used.lng, used.lat], zoom: zoomFor(used.acc), duration: reduce ? 0 : 3800, easing: t => 1 - Math.pow(1 - t, 3) });
     map.once('moveend', settle);
   };
   if (mapReady) go(); else map.once('load', go);
@@ -346,9 +349,9 @@ function accept(p) {
   $('accText').textContent = '±' + (p.acc >= 1000 ? (p.acc/1000).toFixed(1) + ' km' : Math.round(p.acc) + ' m') + ' · ' + p.src;
   $('statusText').textContent = 'Found you';
   log('Location ' + p.src + ' ±' + Math.round(p.acc) + ' m');
-  try { localStorage.setItem('slice.lastLoc', JSON.stringify({ lng: p.lng, lat: p.lat, acc: 20000, src: 'last time' })); } catch (e) {}
+  if (p.src.startsWith('phone') || p.src === 'GPS') { try { localStorage.setItem('slice.lastLoc2', JSON.stringify({ lng: p.lng, lat: p.lat, acc: 20000, src: 'last time' })); } catch (e) {} }
   if (first || Math.abs(p.lat - (used||p).lat) + Math.abs(p.lng - (used||p).lng) > 0.05) { loadWeather(p); loadPlace(p); }
-  if (settled) refineCamera(); else tryFly();
+  if (settled) refineCamera(); else if (flying && anim) { goal = p; log('Retargeting the zoom'); } else tryFly();
 }
 const fromPos = (p, src) => ({ lng: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy, src });
 function quickFix() {
@@ -361,15 +364,23 @@ function quickFix() {
 }
 async function ipFix() {
   try { const r = await fetch('https://get.geojs.io/v1/ip/geo.json'); const d = await r.json();
-    return { lng: +d.longitude, lat: +d.latitude, acc: 8000, src: 'internet address' }; }
+    return { lng: +d.longitude, lat: +d.latitude, acc: 30000, src: 'internet address' }; }
   catch (e) { log('IP location failed'); return null; }
 }
 (async () => {
+  let asking = false;
+  try { asking = (await navigator.permissions.query({ name: 'geolocation' })).state === 'prompt'; } catch (e) {}
+  if (asking) { $('statusText').textContent = 'Allow location to zoom in'; log('Waiting for location permission'); }
   const quick = quickFix();
-  const first = await Promise.race([quick, wait(2200).then(() => 'slow')]);
+  // while the popup is open, keep spinning; otherwise give the phone 2.5 s
+  const first = asking ? await quick : await Promise.race([quick, wait(2500).then(() => 'slow')]);
   if (first && first !== 'slow') accept(first);
-  else { log(first === 'slow' ? 'Phone is slow, using backup' : 'Using backup location');
-    accept((await ipFix()) || saved || DEFAULT); quick.then(accept); }
+  else {
+    log(first === 'slow' ? 'Phone is slow, using backup' : 'Using backup location');
+    if (saved) accept(saved);                 // your last real position beats the internet guess
+    else { const ip = await ipFix(); accept(ip || DEFAULT); }
+    quick.then(accept);
+  }
   if (navigator.geolocation) {
     const id = navigator.geolocation.watchPosition(p => { accept(fromPos(p, 'GPS')); if (p.coords.accuracy < 30) navigator.geolocation.clearWatch(id); },
       () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
