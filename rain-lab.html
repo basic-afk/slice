@@ -260,7 +260,7 @@ function jag(x0, y0, x1, y1, rough, depth, out) {        // midpoint displacemen
   jag(x0, y0, mx, my, rough / 2, depth - 1, out); jag(mx, my, x1, y1, rough / 2, depth - 1, out);
 }
 function makeBolt() {
-  const x0 = rnd(W * 0.15, W * 0.85), y0 = -10, x1 = x0 + rnd(-W * 0.3, W * 0.3), y1 = rnd(H * 0.55, H * 0.85);
+  const x0 = rnd(W * 0.15, W * 0.85), y0 = -10, x1 = x0 + rnd(-W * 0.3, W * 0.3), y1 = H + 20;
   const main = [[x0, y0]]; jag(x0, y0, x1, y1, W * 0.35, 7, main);
   const branches = [];
   for (let i = 10; i < main.length - 15; i += Math.floor(rnd(9, 22))) {
@@ -279,7 +279,7 @@ function strokePath(pts, n, w, a) {
 function drawBolt(now) {
   bx.clearRect(0, 0, W, H);
   if (!bolt) return;
-  const t = (now - bolt.t0) / 1000, LEAD = 0.22;
+  const t = (now - bolt.t0) / 1000, LEAD = 0.15;
   bx.lineJoin = 'round'; bx.lineCap = 'round';
   let bright;                                               // how lit the bolt is right now
   if (t < LEAD) bright = 0.55;                              // leader creeping down
