@@ -66,7 +66,8 @@ body.settled #card{opacity:1;transform:none}
   </div>
   <div class="row"><span>Weather</span><span id="wxText">Loading weather…</span></div>
   <div class="row"><span>Location</span><span id="accText">Waiting…</span></div>
-  <small>Test build 3: Earth intro and weather backdrop. Dashboard cards come later.</small>
+  <small id="locHelp" hidden style="color:#C2410C;font-weight:700">Safari isn't sharing your location. Settings › Privacy &amp; Security › Location Services › Safari Websites › While Using. Then reload.</small>
+  <small>Test build 4: Earth intro and weather backdrop. Dashboard cards come later.</small>
 </section>
 
 <style>
@@ -160,7 +161,7 @@ const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 160), new THREE.Sh
       float d=dot(n,sun);
       float dayMix=smoothstep(-0.12,0.18,d);
       vec3 day=texture2D(dayTex,vUv).rgb;
-      day*= mix(0.35,1.15,clamp(d*1.6+0.2,0.,1.));
+      day*= mix(0.5,1.2,clamp(d*2.4+0.35,0.,1.));
       vec3 lights=texture2D(nightTex,vUv).rgb; lights=pow(lights,vec3(1.15))*vec3(2.4,1.7,1.0);
       float cloudShadow=texture2D(cloudTex,vUv+vec2(cloudShift-0.0015,0.001)).r;
       day*=1.0-cloudShadow*0.35;
@@ -346,26 +347,40 @@ function accept(p) {
   if (!p) return;
   if (best && !(p.acc < best.acc * 0.6)) return;
   const first = !best; best = p;
-  $('accText').textContent = '±' + (p.acc >= 1000 ? (p.acc/1000).toFixed(1) + ' km' : Math.round(p.acc) + ' m') + ' · ' + p.src;
+  $('accText').textContent = (locOff ? 'Location is off · guessed from ' : '±' + (p.acc >= 1000 ? (p.acc/1000).toFixed(1) + ' km' : Math.round(p.acc) + ' m') + ' · ') + p.src;
+  $('locHelp').hidden = !locOff;
   $('statusText').textContent = 'Found you';
   log('Location ' + p.src + ' ±' + Math.round(p.acc) + ' m');
   if (p.src.startsWith('phone') || p.src === 'GPS') { try { localStorage.setItem('slice.lastLoc2', JSON.stringify({ lng: p.lng, lat: p.lat, acc: 20000, src: 'last time' })); } catch (e) {} }
   if (first || Math.abs(p.lat - (used||p).lat) + Math.abs(p.lng - (used||p).lng) > 0.05) { loadWeather(p); loadPlace(p); }
   if (settled) refineCamera(); else if (flying && anim) { goal = p; log('Retargeting the zoom'); } else tryFly();
 }
+let locOff = false;
 const fromPos = (p, src) => ({ lng: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy, src });
 function quickFix() {
   return new Promise(res => {
     if (!navigator.geolocation) { log('No location support'); return res(null); }
     navigator.geolocation.getCurrentPosition(p => res(fromPos(p, 'phone, quick')),
-      e => { log('Quick location failed: ' + e.message); res(null); },
+      e => { log('Phone location failed: ' + (e.code === 1 ? 'permission denied' : e.message)); if (e.code === 1) locOff = true; res(null); },
       { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 6000 });
   });
 }
+// Backup when the phone gives no location. The internet address can point to the wrong country
+// (iCloud Private Relay, VPNs, roaming), so it is only trusted if its time zone matches the phone's.
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
 async function ipFix() {
-  try { const r = await fetch('https://get.geojs.io/v1/ip/geo.json'); const d = await r.json();
+  try { const d = await (await fetch('https://get.geojs.io/v1/ip/geo.json')).json();
+    if (d.timezone && TZ && d.timezone !== TZ) { log('Internet location (' + (d.country || '?') + ', ' + d.timezone + ') does not match phone time zone ' + TZ + ', ignored'); return null; }
     return { lng: +d.longitude, lat: +d.latitude, acc: 30000, src: 'internet address' }; }
   catch (e) { log('IP location failed'); return null; }
+}
+async function tzFix() {
+  const city = TZ.split('/').pop().replace(/_/g, ' ');
+  if (!city) return null;
+  try { const d = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(city))).json();
+    const r = d.results && d.results[0]; if (!r) return null;
+    return { lng: r.longitude, lat: r.latitude, acc: 60000, src: 'time zone (' + city + ')' }; }
+  catch (e) { return null; }
 }
 (async () => {
   let asking = false;
@@ -377,8 +392,8 @@ async function ipFix() {
   if (first && first !== 'slow') accept(first);
   else {
     log(first === 'slow' ? 'Phone is slow, using backup' : 'Using backup location');
-    if (saved) accept(saved);                 // your last real position beats the internet guess
-    else { const ip = await ipFix(); accept(ip || DEFAULT); }
+    if (saved) accept(saved);                 // your last real position beats any guess
+    else accept((await ipFix()) || (await tzFix()) || DEFAULT);
     quick.then(accept);
   }
   if (navigator.geolocation) {
