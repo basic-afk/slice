@@ -67,7 +67,7 @@ body.settled #card{opacity:1;transform:none}
   <div class="row"><span>Weather</span><span id="wxText">Loading weather…</span></div>
   <div class="row"><span>Location</span><span id="accText">Waiting…</span></div>
   <small id="locHelp" hidden style="color:#C2410C;font-weight:700">Safari isn't sharing your location. Settings › Privacy &amp; Security › Location Services › Safari Websites › While Using. Then reload.</small>
-  <small>Test build 4: Earth intro and weather backdrop. Dashboard cards come later.</small>
+  <small>Test build 5: Earth intro and weather backdrop. Dashboard cards come later.</small>
 </section>
 
 <style>
@@ -96,6 +96,7 @@ body.settled #panel{opacity:1;pointer-events:auto}
   </div>
   <div class="chips"><button type="button" class="go" id="replay">Replay intro</button> <button type="button" id="noon">Replay in daylight</button></div>
   <ul id="log"></ul>
+  <div class="chips"><span id="offline" style="font-size:13px;color:var(--mute)">Saved map: not yet</span> <button type="button" id="clearMaps">Clear saved maps</button></div>
   <div class="chips"><a href="v1.html">Open test 1 (flat map version)</a></div>
   <p style="font-size:12px;color:var(--mute);margin:0 0 12px">Earth: NASA Blue Marble and Black Marble. Map imagery © Esri, Maxar, Earthstar Geographics; Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2020). Weather: Open-Meteo.</p>
 </details>
@@ -312,6 +313,7 @@ function settle() {
   if (settled) return;
   settled = true; flying = false; document.body.classList.add('settled');
   log('Intro finished');
+  setTimeout(saveArea, 1500);
   if (best && best !== used) refineCamera(); else placePin();
 }
 function placePin() {
@@ -341,6 +343,51 @@ function replay(at) {
 }
 $('replay').addEventListener('click', () => replay(new Date()));
 $('noon').addEventListener('click', () => { const d = new Date(); const offH = (best || DEFAULT).lng / 15; d.setUTCHours(Math.round(13 - offH), 0, 0, 0); replay(d); });
+
+// ================= SAVED MAPS (phone storage) =================
+// Downloads the satellite images the zoom needs around a place, so the next intro loads from the phone.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => log('Offline storage unavailable'));
+const LEUVEN = { lng: 4.7005, lat: 50.8798, name: 'Leuven' };
+const tileXY = (lng, lat, z) => { const n = 2 ** z, r = lat * D2R;
+  return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)]; };
+function areaUrls(p) {
+  const urls = [];
+  for (let z = 3; z <= 17; z++) {
+    const [cx, cy] = tileXY(p.lng, p.lat, z), n = 2 ** z;
+    for (let dx = -2; dx <= 2; dx++) for (let dy = -3; dy <= 3; dy++) {
+      const x = (cx + dx + n) % n, y = cy + dy; if (y < 0 || y >= n) continue;
+      urls.push('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x);
+      if (z <= 13) urls.push('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/' + z + '/' + y + '/' + x + '.jpg');
+      if (z <= 8) urls.push('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/' + z + '/' + y + '/' + x + '.png');
+    }
+  }
+  return urls;
+}
+let savedAreas = {}; try { savedAreas = JSON.parse(localStorage.getItem('slice.areas') || '{}'); } catch (e) {}
+const areaKey = p => p.lat.toFixed(1) + ',' + p.lng.toFixed(1);   // about a 10 km grid
+function showSaved() { const n = Object.keys(savedAreas).length; $('offline').textContent = n ? 'Saved map: ' + n + ' area' + (n > 1 ? 's' : '') + ' on this phone' : 'Saved map: not yet'; }
+showSaved();
+async function saveArea() {
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) { log('Map saving starts from the next visit'); return; }
+  const places = [best || used, LEUVEN].filter(Boolean);
+  for (const pl of places) {
+    const key = areaKey(pl);
+    if (savedAreas[key] && Date.now() - savedAreas[key] < 30 * 864e5) continue;
+    const urls = areaUrls(pl); let done = 0, ok = 0;
+    log('Saving map images around ' + key + ' (' + urls.length + ')');
+    const worker = async () => { while (urls.length) { const u = urls.pop();
+      try { const r = await fetch(u, { mode: 'cors' }); if (r.ok) ok++; } catch (e) {}
+      done++; if (done % 40 === 0) $('offline').textContent = 'Saving map… ' + done + ' images'; } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    savedAreas[key] = Date.now(); try { localStorage.setItem('slice.areas', JSON.stringify(savedAreas)); } catch (e) {}
+    log('Saved ' + ok + ' map images around ' + key); showSaved();
+  }
+}
+$('clearMaps').addEventListener('click', async () => {
+  try { await caches.delete('slice-tiles-v1'); } catch (e) {}
+  savedAreas = {}; try { localStorage.removeItem('slice.areas'); } catch (e) {}
+  showSaved(); log('Saved maps cleared');
+});
 
 // ================= LOCATION =================
 function accept(p) {
