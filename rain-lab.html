@@ -256,17 +256,29 @@ const bc = $('bolt'), bx = bc.getContext('2d'), flashEl = $('flash');
 let storm = false, bolt = null, nextStrike = 0, nextSheet = 0, everyS = 8;
 function jag(x0, y0, x1, y1, rough, depth, out) {        // midpoint displacement: a jagged line
   if (depth === 0) { out.push([x1, y1]); return; }
-  const mx = (x0 + x1) / 2 + (Math.random() - 0.5) * rough, my = (y0 + y1) / 2 + (Math.random() - 0.5) * rough * 0.25;
+  // push the midpoint sideways from the segment, so every direction gets jagged
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, off = (Math.random() - 0.5) * rough;
+  const mx = (x0 + x1) / 2 - dy / L * off, my = (y0 + y1) / 2 + dx / L * off;
   jag(x0, y0, mx, my, rough / 2, depth - 1, out); jag(mx, my, x1, y1, rough / 2, depth - 1, out);
 }
 function makeBolt() {
   const x0 = rnd(W * 0.15, W * 0.85), y0 = -10, x1 = x0 + rnd(-W * 0.3, W * 0.3), y1 = H + 20;
   const main = [[x0, y0]]; jag(x0, y0, x1, y1, W * 0.35, 7, main);
   const branches = [];
-  for (let i = 10; i < main.length - 15; i += Math.floor(rnd(9, 22))) {
-    const [bx0, by0] = main[i], len = rnd(H * 0.08, H * 0.22), dir = Math.random() < 0.5 ? -1 : 1;
-    const pts = [[bx0, by0]]; jag(bx0, by0, bx0 + dir * len * rnd(0.4, 0.9), by0 + len, len * 0.5, 5, pts);
+  // lots of wide, sideways arcs near the top (like the cloud base), fewer and steeper further down
+  for (let i = 2; i < main.length - 15; ) {
+    const top = i < main.length * 0.3;
+    const [bx0, by0] = main[i], dir = Math.random() < 0.5 ? -1 : 1;
+    const len = top ? rnd(H * 0.06, H * 0.16) : rnd(H * 0.08, H * 0.2);
+    const side = top ? rnd(1.0, 2.0) : rnd(0.4, 0.9), down = top ? rnd(0.35, 0.8) : 1;
+    const pts = [[bx0, by0]]; jag(bx0, by0, bx0 + dir * len * side, by0 + len * down, len * 0.7, 5, pts);
     branches.push({ at: i, pts });
+    if (top && Math.random() < 0.5) {                      // a second arc off the first one
+      const j = Math.floor(pts.length * rnd(0.4, 0.7)), [cx, cy] = pts[j], l2 = len * rnd(0.4, 0.7);
+      const p2 = [[cx, cy]]; jag(cx, cy, cx + dir * l2 * rnd(0.8, 1.6), cy + l2 * rnd(0.3, 0.8), l2 * 0.5, 4, p2);
+      branches.push({ at: i + 2, pts: p2 });
+    }
+    i += Math.floor(top ? rnd(4, 9) : rnd(10, 22));
   }
   return { main, branches, t0: performance.now(), hit: [x1, y1] };
 }
@@ -279,7 +291,7 @@ function strokePath(pts, n, w, a) {
 function drawBolt(now) {
   bx.clearRect(0, 0, W, H);
   if (!bolt) return;
-  const t = (now - bolt.t0) / 1000, LEAD = 0.15;
+  const t = (now - bolt.t0) / 1000, LEAD = 0.11;
   bx.lineJoin = 'round'; bx.lineCap = 'round';
   let bright;                                               // how lit the bolt is right now
   if (t < LEAD) bright = 0.55;                              // leader creeping down
@@ -291,11 +303,11 @@ function drawBolt(now) {
   const f = Math.min(1, t / LEAD), n = Math.max(2, Math.floor(bolt.main.length * f));
   // glow, then white core
   bx.strokeStyle = 'rgba(170,195,255,1)'; bx.shadowColor = 'rgba(160,190,255,0.9)'; bx.shadowBlur = 22;
-  strokePath(bolt.main, n, 6, bright * 0.45);
-  for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 3, bright * 0.3);
+  strokePath(bolt.main, n, 6, bright * 0.33);
+  for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 3, bright * 0.22);
   bx.shadowBlur = 0; bx.strokeStyle = '#FFFFFF';
-  strokePath(bolt.main, n, 2.2, bright);
-  for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 1.1, bright * 0.8);
+  strokePath(bolt.main, n, 2.2, bright * 0.75);
+  for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 1.1, bright * 0.55);
   if (t >= LEAD) {                                          // glow where it hits
     const [hx, hy] = bolt.hit, g = bx.createRadialGradient(hx, hy, 0, hx, hy, 90);
     g.addColorStop(0, 'rgba(230,238,255,' + 0.7 * bright + ')'); g.addColorStop(1, 'rgba(230,238,255,0)');
