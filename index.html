@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#05070c">
+<title>Slice intro test</title>
+<link rel="preconnect" href="https://tiles.openfreemap.org">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<style>
+/* VOICE calm, personal. IDEA arriving from orbit onto your street. PICTURE the globe, then your map as backdrop.
+   COLOUR stone #F1F1EE, ink #1C1B19, orange #E8590C. TYPE Inter Tight. LAYOUT full-screen map, one card on top. */
+:root{--bg:#F1F1EE;--ink:#1C1B19;--mute:#5E5C57;--acc:#E8590C}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Inter Tight',system-ui,sans-serif;color:var(--ink);background:#05070c}
+#space{position:fixed;inset:0;background:
+ radial-gradient(1px 1px at 12% 18%,#fff8 50%,transparent),radial-gradient(1px 1px at 78% 12%,#fff9 50%,transparent),
+ radial-gradient(1.5px 1.5px at 40% 70%,#fff7 50%,transparent),radial-gradient(1px 1px at 88% 64%,#fff8 50%,transparent),
+ radial-gradient(1px 1px at 22% 86%,#fff6 50%,transparent),radial-gradient(1px 1px at 60% 34%,#fff8 50%,transparent),
+ radial-gradient(1.5px 1.5px at 6% 52%,#fff7 50%,transparent),radial-gradient(1px 1px at 52% 92%,#fff6 50%,transparent),#05070c}
+#map{position:fixed;inset:0;transition:filter 1.4s ease}
+#veil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity 1.4s ease,background .6s}
+#wx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+body.settled #map{filter:grayscale(1) contrast(.9)}
+body.settled #veil{opacity:.78}
+body.settled #wx{opacity:1}
+body.night #veil{background:#171513}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="space"></div>
+<div id="map" aria-label="Map of your location"></div>
+<div id="veil"></div>
+<canvas id="wx" aria-hidden="true"></canvas>
+
+<style>
+#status{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center;transition:opacity .6s}
+#status button{height:44px;padding:0 18px;border:1px solid #ffffff40;border-radius:22px;background:#ffffff14;color:#fff;font:500 15px 'Inter Tight',sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.settled #status{opacity:0;pointer-events:none}
+</style>
+<div id="status"><button id="skip" type="button"><span id="statusText">Finding you…</span> · Tap to skip</button></div>
+
+<style>
+#card{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top));max-width:420px;margin:0 auto;background:#fff;border-radius:22px;padding:20px;
+ transform:translateY(-12px);opacity:0;transition:opacity .8s .5s,transform .8s .5s;box-shadow:0 10px 30px #1c1b1914}
+body.settled #card{opacity:1;transform:none}
+#card .top{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+#date{font-size:64px;font-weight:800;letter-spacing:-3px;line-height:.85}
+#place{font-size:14px;font-weight:500}
+#temp{font-size:40px;font-weight:800;letter-spacing:-2px;line-height:1}
+#card .row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ECEBE7;font-size:15px}
+#card .row:last-of-type{border-bottom:0}
+#card .row span:last-child{font-weight:700;text-align:right}
+#card small{display:block;font-size:12px;color:var(--mute);padding-top:6px}
+</style>
+<section id="card" aria-live="polite">
+  <div class="top">
+    <div><div id="place">Locating…</div><div id="date">--.--</div></div>
+    <div id="temp">–°</div>
+  </div>
+  <div class="row"><span>Weather</span><span id="wxText">Loading weather…</span></div>
+  <div class="row"><span>Location</span><span id="accText">Waiting…</span></div>
+  <small>Test build: only the intro and weather backdrop work. Dashboard cards come later.</small>
+</section>
+
+<style>
+#panel{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;background:#fff;border-radius:22px;padding:4px 16px;
+ opacity:0;pointer-events:none;transition:opacity .6s 1s}
+body.settled #panel{opacity:1;pointer-events:auto}
+#panel summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:15px;cursor:pointer}
+#panel .chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 12px}
+#panel button{height:40px;padding:0 14px;border:0;border-radius:20px;background:#F1F1EE;color:var(--ink);font:500 14px 'Inter Tight',sans-serif}
+#panel button[aria-pressed=true]{background:var(--ink);color:#fff}
+#panel button.go{background:var(--acc);color:var(--ink);font-weight:700}
+#log{margin:0 0 12px;padding:0;list-style:none;font-size:13px;color:var(--mute);max-height:120px;overflow:auto}
+#log li{padding:3px 0;border-bottom:1px solid #F1F1EE}
+.pin{width:18px;height:18px;border-radius:9px;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 6px #E8590C33}
+</style>
+<details id="panel">
+  <summary>Test controls</summary>
+  <div class="chips" id="wxBtns">
+    <button type="button" data-w="auto" aria-pressed="true">Live weather</button>
+    <button type="button" data-w="rain" aria-pressed="false">Rain</button>
+    <button type="button" data-w="clouds" aria-pressed="false">Clouds</button>
+    <button type="button" data-w="sun" aria-pressed="false">Sun</button>
+    <button type="button" data-w="snow" aria-pressed="false">Snow</button>
+    <button type="button" data-w="night" aria-pressed="false">Clear night</button>
+  </div>
+  <div class="chips"><button type="button" class="go" id="replay">Replay intro</button></div>
+  <ul id="log"></ul>
+</details>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const t0 = performance.now();
+const ms = () => Math.round(performance.now() - t0);
+const log = msg => { const li = document.createElement('li'); li.textContent = (ms()/1000).toFixed(2) + 's  ' + msg; $('log').prepend(li); };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = n => new Promise(r => setTimeout(r, n));
+const DEFAULT = { lng: 4.7005, lat: 50.8798, acc: 20000, src: 'default (Leuven)' };
+let saved = null; try { saved = JSON.parse(localStorage.getItem('slice.lastLoc')); } catch (e) {}
+
+const now = new Date();
+$('date').textContent = String(now.getDate()).padStart(2,'0') + '.' + String(now.getMonth()+1).padStart(2,'0');
+
+// ---------- map ----------
+const startLng = (saved || DEFAULT).lng + 70;
+const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
+  center: [startLng, 20], zoom: 0.7, interactive: false, attributionControl: { compact: true }, fadeDuration: 0 });
+map.on('style.load', () => { try { map.setProjection({ type: 'globe' }); } catch (e) { log('Globe not supported: ' + e.message); } });
+let mapReady = false, spinning = true, flying = false, settled = false, used = null, best = null, marker = null;
+map.once('load', () => { mapReady = true; log('Map ready'); spin(); tryFly(); });
+function spin() {
+  if (!spinning) return;
+  const c = map.getCenter(); c.lng -= 8;
+  map.easeTo({ center: c, duration: 1000, easing: t => t });
+}
+map.on('moveend', () => { if (spinning) spin(); });
+
+const zoomFor = acc => acc <= 100 ? 15 : acc <= 1000 ? 13.5 : acc <= 5000 ? 11.5 : 10;
+
+function tryFly() {
+  if (!mapReady || !best || flying || settled) return;
+  const left = 1400 - ms(); // keep at least ~1.4 s of space view
+  if (left > 0) { setTimeout(tryFly, left); return; }
+  flying = true; spinning = false; used = best; map.stop();
+  log('Flying in (' + used.src + ', ±' + Math.round(used.acc) + ' m)');
+  map.flyTo({ center: [used.lng, used.lat], zoom: zoomFor(used.acc), duration: reduce ? 0 : 4200, curve: 1.6, essential: true });
+  map.once('moveend', settle);
+}
+function settle() {
+  if (settled) return;
+  settled = true; flying = false; document.body.classList.add('settled');
+  log('Intro finished');
+  if (best && best !== used) refineCamera();
+  placePin();
+}
+function placePin() {
+  if (!best || best.acc > 1000) return;
+  if (!marker) { const el = document.createElement('div'); el.className = 'pin'; marker = new maplibregl.Marker({ element: el }); }
+  marker.setLngLat([best.lng, best.lat]).addTo(map);
+}
+function refineCamera() {
+  used = best;
+  map.easeTo({ center: [best.lng, best.lat], zoom: zoomFor(best.acc), duration: reduce ? 0 : 1600 });
+  placePin();
+}
+$('skip').addEventListener('click', () => {
+  const p = best || saved || DEFAULT;
+  spinning = false; map.stop(); used = p;
+  map.jumpTo({ center: [p.lng, p.lat], zoom: zoomFor(p.acc) });
+  log('Skipped'); settle();
+});
+$('replay').addEventListener('click', () => {
+  document.body.classList.remove('settled'); settled = false; flying = false; spinning = false; map.stop();
+  if (marker) marker.remove();
+  map.jumpTo({ center: [(best || DEFAULT).lng + 70, 20], zoom: 0.7 });
+  setTimeout(() => { flying = true; used = best || DEFAULT;
+    map.flyTo({ center: [used.lng, used.lat], zoom: zoomFor(used.acc), duration: reduce ? 0 : 4200, curve: 1.6, essential: true });
+    map.once('moveend', settle); }, 900);
+});
+
+// ---------- location ----------
+function accept(p) {
+  if (!p) return;
+  const isBetter = !best || p.acc < best.acc * 0.6;
+  if (!isBetter) return;
+  const first = !best;
+  best = p;
+  $('accText').textContent = '±' + (p.acc >= 1000 ? (p.acc/1000).toFixed(1) + ' km' : Math.round(p.acc) + ' m') + ' · ' + p.src;
+  $('statusText').textContent = 'Found you';
+  log('Location ' + p.src + ' ±' + Math.round(p.acc) + ' m');
+  try { localStorage.setItem('slice.lastLoc', JSON.stringify({ lng: p.lng, lat: p.lat, acc: 20000, src: 'last time' })); } catch (e) {}
+  if (first) { loadWeather(p); loadPlace(p); }
+  else if (Math.abs(p.lat - (used||p).lat) + Math.abs(p.lng - (used||p).lng) > 0.05) { loadWeather(p); loadPlace(p); }
+  if (settled) refineCamera(); else tryFly();
+}
+const fromPos = (p, src) => ({ lng: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy, src });
+
+function quickFix() {
+  return new Promise(res => {
+    if (!navigator.geolocation) { log('No location support'); return res(null); }
+    navigator.geolocation.getCurrentPosition(p => res(fromPos(p, 'phone, quick')),
+      e => { log('Quick location failed: ' + e.message); res(null); },
+      { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 6000 });
+  });
+}
+async function ipFix() {
+  try { const r = await fetch('https://get.geojs.io/v1/ip/geo.json'); const d = await r.json();
+    return { lng: +d.longitude, lat: +d.latitude, acc: 8000, src: 'internet address' }; }
+  catch (e) { log('IP location failed'); return null; }
+}
+(async () => {
+  const quick = quickFix();
+  const first = await Promise.race([quick, wait(2200).then(() => 'slow')]);
+  if (first && first !== 'slow') accept(first);
+  else {
+    log(first === 'slow' ? 'Phone is slow, using backup' : 'Using backup location');
+    accept((await ipFix()) || saved || DEFAULT);
+    quick.then(accept);
+  }
+  if (navigator.geolocation) {
+    const id = navigator.geolocation.watchPosition(p => { accept(fromPos(p, 'GPS')); if (p.coords.accuracy < 30) navigator.geolocation.clearWatch(id); },
+      () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    setTimeout(() => navigator.geolocation.clearWatch(id), 25000);
+  }
+})();
+
+async function loadPlace(p) {
+  try {
+    const r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + p.lat + '&longitude=' + p.lng + '&localityLanguage=en');
+    const d = await r.json();
+    $('place').textContent = d.city || d.locality || d.principalSubdivision || 'Your location';
+  } catch (e) { $('place').textContent = p.lat.toFixed(2) + ', ' + p.lng.toFixed(2); }
+}
+
+// ---------- weather ----------
+let live = 'clouds', forced = 'auto';
+const kind = (code, day) => {
+  if (code >= 95) return ['rain', 'Thunderstorm'];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['snow', 'Snow'];
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return ['rain', code <= 57 ? 'Drizzle' : code >= 80 ? 'Rain showers' : 'Rain'];
+  if (code === 45 || code === 48) return ['clouds', 'Fog'];
+  if (code === 2 || code === 3) return ['clouds', code === 2 ? 'Partly cloudy' : 'Cloudy'];
+  return [day ? 'sun' : 'night', day ? 'Sunny' : 'Clear night'];
+};
+async function loadWeather(p) {
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat.toFixed(3) + '&longitude=' + p.lng.toFixed(3) + '&current=temperature_2m,weather_code,is_day&timezone=auto');
+    const d = await r.json(); const c = d.current;
+    const [k, label] = kind(c.weather_code, c.is_day === 1);
+    live = k; $('temp').textContent = Math.round(c.temperature_2m) + '°'; $('wxText').textContent = label;
+    log('Weather: ' + label + ' (code ' + c.weather_code + ')');
+    setScene();
+  } catch (e) { $('wxText').textContent = 'Weather unavailable'; log('Weather failed'); }
+}
+document.querySelectorAll('#wxBtns button').forEach(b => b.addEventListener('click', () => {
+  forced = b.dataset.w;
+  document.querySelectorAll('#wxBtns button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  setScene();
+}));
+
+// ---------- weather backdrop ----------
+const cv = $('wx'), ctx = cv.getContext('2d');
+let W = 0, H = 0, parts = [], scene = 'clouds';
+function size() { const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+addEventListener('resize', () => { size(); setScene(); });
+function setScene() {
+  scene = forced === 'auto' ? live : forced;
+  document.body.classList.toggle('night', scene === 'night');
+  const r = Math.random;
+  if (scene === 'rain') parts = Array.from({ length: Math.round(W * H / 5000) }, () => ({ x: r() * W, y: r() * H, v: 7 + r() * 5, l: 10 + r() * 10 }));
+  else if (scene === 'snow') parts = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: r() * W, y: r() * H, v: .5 + r(), s: 1 + r() * 2.5, p: r() * 6 }));
+  else if (scene === 'clouds') parts = Array.from({ length: 6 }, (_, i) => ({ x: r() * W, y: (i / 6) * H + r() * 60, w: 180 + r() * 200, v: .08 + r() * .15 }));
+  else if (scene === 'night') parts = Array.from({ length: 60 }, () => ({ x: r() * W, y: r() * H, p: r() * 6 }));
+  else parts = [];
+}
+function frame(t) {
+  ctx.clearRect(0, 0, W, H);
+  if (scene === 'rain') {
+    ctx.strokeStyle = 'rgba(70,90,110,.28)'; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (const d of parts) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * .18, d.y + d.l); d.y += d.v; d.x -= d.v * .18;
+      if (d.y > H) { d.y = -20; d.x = Math.random() * (W + 40); } }
+    ctx.stroke();
+  } else if (scene === 'snow') {
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (const f of parts) { f.y += f.v; f.x += Math.sin(t / 1200 + f.p) * .4; if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, 7); ctx.fill(); }
+  } else if (scene === 'clouds') {
+    for (const c of parts) { c.x += c.v; if (c.x - c.w > W) c.x = -c.w;
+      for (let k = 0; k < 3; k++) { const cx = c.x + (k - 1) * c.w * .35, cy = c.y + (k === 1 ? -c.w * .12 : 0), rad = c.w * (k === 1 ? .45 : .35);
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); } }
+  } else if (scene === 'sun') {
+    const pulse = 1 + Math.sin(t / 2500) * .04, R = Math.max(W, H) * .6 * pulse;
+    const g = ctx.createRadialGradient(W, 0, 0, W, 0, R); g.addColorStop(0, 'rgba(246,190,120,.45)'); g.addColorStop(1, 'rgba(246,190,120,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  } else if (scene === 'night') {
+    for (const s of parts) { ctx.fillStyle = 'rgba(255,255,255,' + (.25 + .35 * (1 + Math.sin(t / 900 + s.p)) / 2) + ')'; ctx.fillRect(s.x, s.y, 1.5, 1.5); }
+  }
+  requestAnimationFrame(frame);
+}
+size(); setScene(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
