@@ -261,26 +261,43 @@ function jag(x0, y0, x1, y1, rough, depth, out) {        // midpoint displacemen
   const mx = (x0 + x1) / 2 - dy / L * off, my = (y0 + y1) / 2 + dx / L * off;
   jag(x0, y0, mx, my, rough / 2, depth - 1, out); jag(mx, my, x1, y1, rough / 2, depth - 1, out);
 }
-function makeBolt() {
-  const x0 = rnd(W * 0.15, W * 0.85), y0 = -10, x1 = x0 + rnd(-W * 0.3, W * 0.3), y1 = H + 20;
-  const main = [[x0, y0]]; jag(x0, y0, x1, y1, W * 0.35, 7, main);
-  const branches = [];
-  // lots of wide, sideways arcs near the top (like the cloud base), fewer and steeper further down
-  for (let i = 2; i < main.length - 15; ) {
-    const top = i < main.length * 0.3;
-    const [bx0, by0] = main[i], dir = Math.random() < 0.5 ? -1 : 1;
-    const len = top ? rnd(H * 0.06, H * 0.16) : rnd(H * 0.08, H * 0.2);
-    const side = top ? rnd(1.0, 2.0) : rnd(0.4, 0.9), down = top ? rnd(0.35, 0.8) : 1;
-    const pts = [[bx0, by0]]; jag(bx0, by0, bx0 + dir * len * side, by0 + len * down, len * 0.7, 5, pts);
-    branches.push({ at: i, pts });
-    if (top && Math.random() < 0.5) {                      // a second arc off the first one
-      const j = Math.floor(pts.length * rnd(0.4, 0.7)), [cx, cy] = pts[j], l2 = len * rnd(0.4, 0.7);
-      const p2 = [[cx, cy]]; jag(cx, cy, cx + dir * l2 * rnd(0.8, 1.6), cy + l2 * rnd(0.3, 0.8), l2 * 0.5, 4, p2);
-      branches.push({ at: i + 2, pts: p2 });
-    }
-    i += Math.floor(top ? rnd(4, 9) : rnd(10, 22));
+// a crinkly path through a few big turns: big zig-zags plus fine wiggles, like a real channel
+function channel(x0, y0, x1, y1, turns, swing) {
+  const way = [[x0, y0]];
+  for (let i = 1; i < turns; i++) {
+    const t = i / turns;
+    way.push([x0 + (x1 - x0) * t + rnd(-swing, swing), y0 + (y1 - y0) * t + rnd(-swing * 0.15, swing * 0.15)]);
   }
-  return { main, branches, t0: performance.now(), hit: [x1, y1] };
+  way.push([x1, y1]);
+  const out = [[x0, y0]];
+  for (let i = 1; i < way.length; i++) {
+    const [ax, ay] = way[i - 1], [bx2, by2] = way[i];
+    jag(ax, ay, bx2, by2, Math.hypot(bx2 - ax, by2 - ay) * 0.24, 5, out);
+  }
+  return out.map(([x, y], i) => i === 0 ? [x, y] : [x + rnd(-2.2, 2.2), y + rnd(-2.2, 2.2)]);
+}
+function makeBolt() {
+  const x0 = rnd(W * 0.3, W * 0.7), x1 = x0 + rnd(-W * 0.25, W * 0.25), y1 = H * rnd(0.7, 0.85);
+  const main = channel(x0, -10, x1, y1, 7, W * 0.16);
+  const branches = [];
+  const add = (from, at, dir, len, depth) => {
+    const [sx0, sy0] = from;
+    const pts = channel(sx0, sy0, sx0 + dir * len * rnd(0.45, 1.0), Math.min(H + 20, sy0 + len * rnd(0.55, 0.95)), 4, len * 0.18);
+    branches.push({ at, pts });
+    if (depth > 0) {                                   // a fork off the branch, ending in a fine tendril
+      const j = Math.floor(pts.length * rnd(0.35, 0.65));
+      add(pts[j], at + Math.floor(j / 3), Math.random() < 0.6 ? dir : -dir, len * rnd(0.35, 0.6), depth - 1);
+    }
+  };
+  const nb = Math.floor(rnd(3, 5));
+  for (let k = 0; k < nb; k++) {
+    const i = Math.floor(main.length * rnd(0.3, 0.9));
+    add(main[i], i, Math.random() < 0.5 ? -1 : 1, H * rnd(0.18, 0.34), Math.random() < 0.6 ? 1 : 0);
+  }
+  // the end of the main channel splits into a couple of forks that reach the bottom
+  const end = main[main.length - 1];
+  add(end, main.length - 1, -1, H * rnd(0.15, 0.25), 0); add(end, main.length - 1, 1, H * rnd(0.15, 0.25), 0);
+  return { main, branches, t0: performance.now(), hit: end };
 }
 function strokePath(pts, n, w, a) {
   if (n < 2) return;
@@ -302,16 +319,13 @@ function drawBolt(now) {
   if (bright <= 0) { bolt = null; return; }
   const f = Math.min(1, t / LEAD), n = Math.max(2, Math.floor(bolt.main.length * f));
   // glow, then white core
-  bx.strokeStyle = 'rgba(170,195,255,1)'; bx.shadowColor = 'rgba(160,190,255,0.9)'; bx.shadowBlur = 22;
+  bx.strokeStyle = 'rgba(120,118,255,1)'; bx.shadowColor = 'rgba(110,105,255,0.95)'; bx.shadowBlur = 18;
   strokePath(bolt.main, n, 6, bright * 0.33);
   for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 3, bright * 0.22);
-  bx.shadowBlur = 0; bx.strokeStyle = '#FFFFFF';
+  bx.shadowBlur = 6; bx.shadowColor = 'rgba(160,160,255,0.9)'; bx.strokeStyle = '#ECEBFF';
   strokePath(bolt.main, n, 2.2, bright * 0.75);
   for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 1.1, bright * 0.55);
   if (t >= LEAD) {                                          // glow where it hits
-    const [hx, hy] = bolt.hit, g = bx.createRadialGradient(hx, hy, 0, hx, hy, 90);
-    g.addColorStop(0, 'rgba(230,238,255,' + 0.7 * bright + ')'); g.addColorStop(1, 'rgba(230,238,255,0)');
-    bx.globalAlpha = 1; bx.fillStyle = g; bx.fillRect(hx - 90, hy - 90, 180, 180);
     flashEl.style.opacity = (0.75 * bright).toFixed(2);
   }
   bx.globalAlpha = 1;
