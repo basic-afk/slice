@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Slice rain lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap">
+<style>
+/* Rain lab: your street seen through a wet phone screen. Drops land, merge, and slide down. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d2228;font-family:'Inter Tight',system-ui,sans-serif}
+#bg{position:fixed;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);object-fit:cover;filter:blur(3px) saturate(.8) brightness(.95)}
+#veil{position:fixed;inset:0;background:linear-gradient(180deg,rgba(70,90,115,.28),rgba(70,90,115,.12))}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#panel{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;background:rgba(255,255,255,.86);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:20px;padding:4px 16px;color:#1C1B19;font-size:14px}
+#panel summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:15px;cursor:pointer}
+.row{display:flex;align-items:center;gap:10px;padding:6px 0}
+.row label{width:118px;flex:none}
+.row input[type=range]{flex:1}
+.row output{width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex:1}
+.seg button,.btn{flex:1;height:38px;border:0;border-radius:19px;background:#ECEBE7;color:#1C1B19;font:600 14px 'Inter Tight',sans-serif}
+.seg button[aria-pressed=true]{background:#1C1B19;color:#fff}
+.btn{flex:none;padding:0 16px;margin:6px 0 12px}
+@media (prefers-reduced-motion:reduce){canvas#streaks{display:none}}
+</style>
+</head>
+<body>
+<img id="bg" src="assets/street.jpg" alt="">
+<div id="veil"></div>
+<canvas id="streaks" aria-hidden="true"></canvas>
+<canvas id="glass" aria-label="Rain drops on the screen"></canvas>
+
+<details id="panel" open>
+  <summary>Rain lab controls</summary>
+  <div class="row"><label>Rain</label><div class="seg" id="strength">
+    <button type="button" data-s="light" aria-pressed="false">Light</button>
+    <button type="button" data-s="medium" aria-pressed="true">Medium</button>
+    <button type="button" data-s="heavy" aria-pressed="false">Heavy</button></div></div>
+  <div class="row"><label for="clear">Drop see-through</label><input id="clear" type="range" min="10" max="100" value="45"><output id="clearOut">45%</output></div>
+  <div class="row"><label for="slideMin">Slide time from</label><input id="slideMin" type="range" min="5" max="40" value="10"><output id="slideMinOut">1.0 s</output></div>
+  <div class="row"><label for="slideMax">Slide time to</label><input id="slideMax" type="range" min="5" max="40" value="20"><output id="slideMaxOut">2.0 s</output></div>
+  <div class="row"><label for="bigness">Drop size</label><input id="bigness" type="range" min="50" max="160" value="100"><output id="bignessOut">100%</output></div>
+  <div class="row"><label for="streakIn">Rain behind glass</label><input id="streakIn" type="range" min="0" max="100" value="50"><output id="streakOut">50%</output></div>
+  <button type="button" class="btn" id="wipe">Wipe the screen</button>
+</details>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const glass = $('glass'), gx = glass.getContext('2d');
+const sc = $('streaks'), sx = sc.getContext('2d');
+const img = $('bg');
+let W = 0, H = 0, DPR = 1;
+const sharp = document.createElement('canvas'), shx = sharp.getContext('2d');
+const trailC = document.createElement('canvas'), tx = trailC.getContext('2d');
+
+const PRESETS = {               // drops landing per second, max resting drops, streak count
+  light:  { land: 12, cap: 200, streaks: 25 },
+  medium: { land: 30, cap: 420, streaks: 60 },
+  heavy:  { land: 60, cap: 650, streaks: 120 }
+};
+let mode = 'medium';
+const opt = { clear: 0.45, slideMin: 1.0, slideMax: 2.0, big: 1, streak: 0.5 };
+
+function size() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  for (const c of [glass, sc]) { c.width = W * DPR; c.height = H * DPR; }
+  gx.setTransform(DPR, 0, 0, DPR, 0, 0); sx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // sharp copy of the street, drawn like object-fit:cover, used for what you see *through* each drop
+  sharp.width = W; sharp.height = H; trailC.width = W; trailC.height = H;
+  if (img.naturalWidth) {
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+    shx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    shx.fillStyle = 'rgba(150,175,205,0.18)'; shx.fillRect(0, 0, W, H);
+  }
+  makeStreaks();
+}
+
+// ---------- rain behind the glass ----------
+let streaks = [];
+function makeStreaks() { streaks = Array.from({ length: PRESETS[mode].streaks }, () => newStreak(true)); }
+function newStreak(any) { return { x: Math.random() * (W + 80), y: any ? Math.random() * H : -40, l: 14 + Math.random() * 26, v: 900 + Math.random() * 700, o: 0.08 + Math.random() * 0.14 }; }
+
+// ---------- drops on the glass ----------
+let drops = [];   // resting and sliding drops
+const rnd = (a, b) => a + Math.random() * (b - a);
+function landRadius() {
+  const p = Math.random();
+  const r = p < 0.6 ? rnd(1.2, 3) : p < 0.92 ? rnd(3, 6) : rnd(6, 9);
+  return r * opt.big;
+}
+function land(x, y, r) {
+  const d = { x, y, r, s: 0, born: performance.now(), vy: 0, vx: 0, sliding: false, wob: Math.random() * 6 };
+  // merge with any drop it lands on
+  for (const o of drops) {
+    if (o.sliding) continue;
+    const dx = o.x - x, dy = o.y - y;
+    if (dx * dx + dy * dy < (o.r + r) * (o.r + r) * 0.8) {
+      const a1 = o.r * o.r, a2 = r * r; o.x = (o.x * a1 + x * a2) / (a1 + a2); o.y = (o.y * a1 + y * a2) / (a1 + a2);
+      o.r = Math.sqrt(a1 + a2); o.s = Math.min(o.s, 0.85); maybeSlide(o); return;
+    }
+  }
+  drops.push(d);
+  if (r > 3.5 * opt.big) for (let i = 0; i < 3; i++) {   // tiny splash bits around a bigger hit
+    const a = Math.random() * 6.28, dist = r * rnd(1.6, 2.6);
+    drops.push({ x: x + Math.cos(a) * dist, y: y + Math.sin(a) * dist, r: rnd(0.5, 1.2), s: 0, born: performance.now() + 40, vy: 0, vx: 0, sliding: false, wob: 0 });
+  }
+  maybeSlide(d);
+}
+function maybeSlide(d) {
+  if (d.sliding || d.r < 8.5 * opt.big) return;
+  d.sliding = true;
+  const t = rnd(opt.slideMin, Math.max(opt.slideMin, opt.slideMax));   // seconds to cross the screen
+  d.vy = (H + 60 - d.y) / t; d.vx = 0; d.lastTrail = d.y;
+}
+
+function drawDrop(d, now) {
+  const age = (now - d.born) / 1000;
+  if (age < 0) return;
+  d.s = Math.min(1, d.s + (age < 0.14 ? 0.18 : 1));        // quick land
+  const pop = age < 0.14 ? 1 + 0.25 * Math.sin(age / 0.14 * Math.PI) : 1;   // spreads out a little on impact
+  const r = d.r * d.s * pop;
+  if (r < 0.4) return;
+  const ry = d.sliding ? r * 1.25 : r;                       // a sliding drop stretches a bit
+  if (r < 2.6) {                                             // tiny specks: no lens, just a glint
+    gx.globalAlpha = opt.clear;
+    gx.fillStyle = 'rgba(255,255,255,0.42)'; gx.beginPath(); gx.arc(d.x, d.y, r, 0, 6.283); gx.fill();
+    gx.fillStyle = 'rgba(20,30,40,0.35)'; gx.beginPath(); gx.arc(d.x, d.y - r * 0.35, r * 0.55, 0, 6.283); gx.fill();
+    gx.globalAlpha = 1; return;
+  }
+  gx.save();
+  gx.beginPath(); gx.ellipse(d.x, d.y, r, ry, 0, 0, 6.283); gx.clip();
+  // what you see through a drop: the street, small and upside-down
+  gx.globalAlpha = opt.clear;
+  const k = 4.5;
+  gx.save(); gx.translate(d.x, d.y); gx.scale(1, -1);
+  const sw = Math.min(r * 2 * k, W), sh = Math.min(r * 2 * k, H);
+  const sxp = Math.min(Math.max(0, d.x - sw / 2), W - sw), syp = Math.min(Math.max(0, d.y - sh / 2), H - sh);
+  gx.drawImage(sharp, sxp, syp, sw, sh, -r, -ry, r * 2, ry * 2);
+  gx.restore();
+  // dark rim at the top, bright crescent at the bottom (like the photos)
+  const g = gx.createRadialGradient(d.x, d.y + ry * 0.25, r * 0.3, d.x, d.y, r * 1.05);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.75, 'rgba(10,15,25,0.08)'); g.addColorStop(1, 'rgba(10,15,25,0.55)');
+  gx.fillStyle = g; gx.fillRect(d.x - r, d.y - ry, r * 2, ry * 2);
+  gx.globalAlpha = Math.min(1, opt.clear + 0.25);
+  gx.strokeStyle = 'rgba(255,255,255,0.85)'; gx.lineWidth = Math.max(1, r * 0.16);
+  gx.beginPath(); gx.ellipse(d.x, d.y + ry * 0.12, r * 0.72, ry * 0.72, 0, 0.25 * Math.PI, 0.75 * Math.PI); gx.stroke();
+  gx.fillStyle = 'rgba(255,255,255,0.75)'; gx.beginPath(); gx.ellipse(d.x - r * 0.38, d.y - ry * 0.42, r * 0.16, ry * 0.11, -0.5, 0, 6.283); gx.fill();
+  gx.restore();
+}
+
+function addTrail(x, y0, y1, w) {                          // the wiped path shows the street a bit clearer
+  const a = Math.max(0, Math.floor(x - w / 2)), top = Math.max(0, Math.floor(Math.min(y0, y1))), bw = Math.min(W - a, Math.ceil(w)), bh = Math.min(H - top, Math.ceil(Math.abs(y1 - y0)) + 1);
+  if (bw <= 0 || bh <= 0) return;
+  tx.drawImage(sharp, a, top, bw, bh, a, top, bw, bh);
+}
+
+let last = performance.now(), landAcc = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const P = PRESETS[mode];
+  // streaks behind the glass
+  sx.clearRect(0, 0, W, H);
+  if (opt.streak > 0) {
+    sx.strokeStyle = 'rgba(225,232,240,1)'; sx.lineCap = 'round';
+    for (const s of streaks) {
+      s.y += s.v * dt; s.x -= s.v * dt * 0.12;
+      if (s.y > H + 40) Object.assign(s, newStreak(false));
+      sx.globalAlpha = s.o * opt.streak * 2; sx.lineWidth = 1;
+      sx.beginPath(); sx.moveTo(s.x, s.y); sx.lineTo(s.x - s.l * 0.12, s.y + s.l); sx.stroke();
+    }
+    sx.globalAlpha = 1;
+  }
+  // new drops landing on the screen
+  landAcc += P.land * dt;
+  while (landAcc >= 1) { landAcc -= 1; land(rnd(0, W), rnd(0, H * 0.95), landRadius()); }
+  // keep the glass from filling up: the oldest small resting drops evaporate
+  const resting = drops.filter(d => !d.sliding);
+  if (resting.length > P.cap) { resting.sort((a, b) => a.born - b.born); const kill = new Set(resting.slice(0, resting.length - P.cap)); drops = drops.filter(d => !kill.has(d)); }
+
+  gx.clearRect(0, 0, W, H);
+  tx.save(); tx.globalCompositeOperation = 'destination-out'; tx.fillStyle = 'rgba(0,0,0,' + Math.min(1, dt / 2.2) + ')'; tx.fillRect(0, 0, W, H); tx.restore();
+  gx.globalAlpha = Math.min(0.8, opt.clear + 0.2); gx.drawImage(trailC, 0, 0, W, H); gx.globalAlpha = 1;
+
+  for (const d of drops) {
+    if (d.sliding) {
+      const prevY = d.y;
+      d.wob += dt * 9;
+      d.x += Math.sin(d.wob) * 0.35 + d.vx * dt;
+      d.y += d.vy * dt;
+      // eat the drops in its path
+      for (const o of drops) {
+        if (o === d || o.sliding || o.dead) continue;
+        const dx = o.x - d.x, dy = o.y - d.y;
+        if (dx * dx + dy * dy < (d.r + o.r) * (d.r + o.r)) { o.dead = true; d.r = Math.min(d.r * 1.005 + o.r * 0.04, 13 * opt.big); }
+      }
+      // leave a clear wet trail and the odd droplet behind
+      addTrail(d.x, prevY - d.r * 0.4, d.y, d.r * 0.75);
+      if (d.y - d.lastTrail > rnd(25, 60)) { d.lastTrail = d.y; drops.push({ x: d.x + rnd(-1, 1), y: d.y - d.r * 2, r: rnd(0.8, 1.8) * opt.big, s: 1, born: now - 1000, vy: 0, vx: 0, sliding: false, wob: 0 }); }
+      if (d.y > H + 40) d.dead = true;
+    }
+    drawDrop(d, now);
+  }
+  drops = drops.filter(d => !d.dead);
+  requestAnimationFrame(frame);
+}
+
+// ---------- controls ----------
+document.querySelectorAll('#strength button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.s; document.querySelectorAll('#strength button').forEach(x => x.setAttribute('aria-pressed', x === b)); makeStreaks();
+}));
+const bind = (id, out, fn, fmt) => { const el = $(id); const go = () => { fn(+el.value); $(out).textContent = fmt(+el.value); }; el.addEventListener('input', go); go(); };
+bind('clear', 'clearOut', v => opt.clear = v / 100, v => v + '%');
+bind('slideMin', 'slideMinOut', v => opt.slideMin = v / 10, v => (v / 10).toFixed(1) + ' s');
+bind('slideMax', 'slideMaxOut', v => opt.slideMax = v / 10, v => (v / 10).toFixed(1) + ' s');
+bind('bigness', 'bignessOut', v => opt.big = v / 100, v => v + '%');
+bind('streakIn', 'streakOut', v => opt.streak = v / 100, v => v + '%');
+$('wipe').addEventListener('click', () => { drops = []; tx.clearRect(0, 0, W, H); });
+
+addEventListener('resize', size);
+const start = () => { size(); requestAnimationFrame(frame); };
+if (img.complete && img.naturalWidth) start(); else img.addEventListener('load', start);
+}
+</script>
+</body>
+</html>
