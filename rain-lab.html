@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Slice rain lab</title>
+<title>Slice rain and thunder lab</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap">
 <style>
 /* Rain lab: your street seen through a wet phone screen. Drops land, merge, and slide down. */
@@ -24,17 +24,24 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .seg button,.btn{flex:1;height:38px;border:0;border-radius:19px;background:#ECEBE7;color:#1C1B19;font:600 14px 'Inter Tight',sans-serif}
 .seg button[aria-pressed=true]{background:#1C1B19;color:#fff}
 .btn{flex:none;padding:0 16px;margin:6px 0 12px}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 120% 80% at 30% 0%,rgba(255,255,255,.95),rgba(215,225,255,.45) 45%,rgba(215,225,255,0) 80%)}
+body.storm #veil{background:linear-gradient(180deg,rgba(35,45,65,.45),rgba(35,45,65,.25))}
 @media (prefers-reduced-motion:reduce){canvas#streaks{display:none}}
 </style>
 </head>
 <body>
 <img id="bg" src="assets/street.jpg" alt="">
 <div id="veil"></div>
+<canvas id="bolt" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
 <canvas id="streaks" aria-hidden="true"></canvas>
 <canvas id="glass" aria-label="Rain drops on the screen"></canvas>
 
 <details id="panel" open>
   <summary>Rain lab controls</summary>
+  <div class="row"><label>Weather</label><div class="seg" id="weather">
+    <button type="button" data-w="rain" aria-pressed="true">Rain</button>
+    <button type="button" data-w="thunder" aria-pressed="false">Thunder</button></div></div>
   <div class="row"><label>Rain</label><div class="seg" id="strength">
     <button type="button" data-s="light" aria-pressed="false">Light</button>
     <button type="button" data-s="medium" aria-pressed="true">Medium</button>
@@ -44,7 +51,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div class="row"><label for="slideMax">Slide time to</label><input id="slideMax" type="range" min="5" max="40" value="20"><output id="slideMaxOut">2.0 s</output></div>
   <div class="row"><label for="bigness">Drop size</label><input id="bigness" type="range" min="50" max="160" value="100"><output id="bignessOut">100%</output></div>
   <div class="row"><label for="streakIn">Rain behind glass</label><input id="streakIn" type="range" min="0" max="100" value="50"><output id="streakOut">50%</output></div>
-  <button type="button" class="btn" id="wipe">Wipe the screen</button>
+  <div class="row" id="boltRow" hidden><label for="every">Lightning every</label><input id="every" type="range" min="3" max="20" value="8"><output id="everyOut">~8 s</output></div>
+  <div style="display:flex;gap:8px"><button type="button" class="btn" id="wipe">Wipe the screen</button><button type="button" class="btn" id="strike" hidden>Strike now</button></div>
 </details>
 
 <script>
@@ -67,8 +75,9 @@ const opt = { clear: 0.45, slideMin: 1.0, slideMax: 2.0, big: 1, streak: 0.5 };
 
 function size() {
   DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
-  for (const c of [glass, sc]) { c.width = W * DPR; c.height = H * DPR; }
+  for (const c of [glass, sc, $('bolt')]) { c.width = W * DPR; c.height = H * DPR; }
   gx.setTransform(DPR, 0, 0, DPR, 0, 0); sx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  $('bolt').getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0);
   // sharp copy of the street, drawn like object-fit:cover, used for what you see *through* each drop
   sharp.width = W; sharp.height = H; trailC.width = W; trailC.height = H;
   if (img.naturalWidth) {
@@ -237,7 +246,73 @@ function frame(now) {
     drawDrop(d, now);
   }
   drops = drops.filter(d => !d.dead);
+  stormTick(now);
   requestAnimationFrame(frame);
+}
+
+
+// ---------- thunder: lightning behind everything ----------
+const bc = $('bolt'), bx = bc.getContext('2d'), flashEl = $('flash');
+let storm = false, bolt = null, nextStrike = 0, nextSheet = 0, everyS = 8;
+function jag(x0, y0, x1, y1, rough, depth, out) {        // midpoint displacement: a jagged line
+  if (depth === 0) { out.push([x1, y1]); return; }
+  const mx = (x0 + x1) / 2 + (Math.random() - 0.5) * rough, my = (y0 + y1) / 2 + (Math.random() - 0.5) * rough * 0.25;
+  jag(x0, y0, mx, my, rough / 2, depth - 1, out); jag(mx, my, x1, y1, rough / 2, depth - 1, out);
+}
+function makeBolt() {
+  const x0 = rnd(W * 0.15, W * 0.85), y0 = -10, x1 = x0 + rnd(-W * 0.3, W * 0.3), y1 = rnd(H * 0.55, H * 0.85);
+  const main = [[x0, y0]]; jag(x0, y0, x1, y1, W * 0.35, 7, main);
+  const branches = [];
+  for (let i = 10; i < main.length - 15; i += Math.floor(rnd(9, 22))) {
+    const [bx0, by0] = main[i], len = rnd(H * 0.08, H * 0.22), dir = Math.random() < 0.5 ? -1 : 1;
+    const pts = [[bx0, by0]]; jag(bx0, by0, bx0 + dir * len * rnd(0.4, 0.9), by0 + len, len * 0.5, 5, pts);
+    branches.push({ at: i, pts });
+  }
+  return { main, branches, t0: performance.now(), hit: [x1, y1] };
+}
+function strokePath(pts, n, w, a) {
+  if (n < 2) return;
+  bx.beginPath(); bx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < n; i++) bx.lineTo(pts[i][0], pts[i][1]);
+  bx.lineWidth = w; bx.globalAlpha = a; bx.stroke();
+}
+function drawBolt(now) {
+  bx.clearRect(0, 0, W, H);
+  if (!bolt) return;
+  const t = (now - bolt.t0) / 1000, LEAD = 0.22;
+  bx.lineJoin = 'round'; bx.lineCap = 'round';
+  let bright;                                               // how lit the bolt is right now
+  if (t < LEAD) bright = 0.55;                              // leader creeping down
+  else if (t < LEAD + 0.07) bright = 1;                     // the hit
+  else if (t < LEAD + 0.13) bright = 0.35;                  // flicker
+  else if (t < LEAD + 0.2) bright = 0.95;                   // restrike
+  else bright = Math.max(0, 0.95 - (t - LEAD - 0.2) / 0.35); // fade away
+  if (bright <= 0) { bolt = null; return; }
+  const f = Math.min(1, t / LEAD), n = Math.max(2, Math.floor(bolt.main.length * f));
+  // glow, then white core
+  bx.strokeStyle = 'rgba(170,195,255,1)'; bx.shadowColor = 'rgba(160,190,255,0.9)'; bx.shadowBlur = 22;
+  strokePath(bolt.main, n, 6, bright * 0.45);
+  for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 3, bright * 0.3);
+  bx.shadowBlur = 0; bx.strokeStyle = '#FFFFFF';
+  strokePath(bolt.main, n, 2.2, bright);
+  for (const b of bolt.branches) if (b.at < n) strokePath(b.pts, Math.max(2, Math.floor(b.pts.length * Math.min(1, (n - b.at) / 18))), 1.1, bright * 0.8);
+  if (t >= LEAD) {                                          // glow where it hits
+    const [hx, hy] = bolt.hit, g = bx.createRadialGradient(hx, hy, 0, hx, hy, 90);
+    g.addColorStop(0, 'rgba(230,238,255,' + 0.7 * bright + ')'); g.addColorStop(1, 'rgba(230,238,255,0)');
+    bx.globalAlpha = 1; bx.fillStyle = g; bx.fillRect(hx - 90, hy - 90, 180, 180);
+    flashEl.style.opacity = (0.75 * bright).toFixed(2);
+  }
+  bx.globalAlpha = 1;
+}
+function stormTick(now) {
+  if (!storm) { bx.clearRect(0, 0, W, H); flashEl.style.opacity = 0; return; }
+  if (!bolt && now > nextStrike) { bolt = makeBolt(); nextStrike = now + (everyS * rnd(0.6, 1.4)) * 1000; }
+  if (!bolt && now > nextSheet) {                             // far-off sheet lightning: just the top flash
+    nextSheet = now + rnd(3, 7) * 1000; const t0 = now;
+    const run = (n) => { const k = (n - t0) / 1000; flashEl.style.opacity = k < 0.06 ? 0.5 : k < 0.12 ? 0.1 : k < 0.2 ? 0.35 : Math.max(0, 0.35 - (k - 0.2) * 1.2); if (k < 0.5 && !bolt) requestAnimationFrame(run); };
+    requestAnimationFrame(run);
+  }
+  drawBolt(now);
 }
 
 // ---------- controls ----------
@@ -251,6 +326,18 @@ bind('slideMax', 'slideMaxOut', v => opt.slideMax = v / 10, v => (v / 10).toFixe
 bind('bigness', 'bignessOut', v => opt.big = v / 100, v => v + '%');
 bind('streakIn', 'streakOut', v => opt.streak = v / 100, v => v + '%');
 $('wipe').addEventListener('click', () => { drops = []; tx.clearRect(0, 0, W, H); });
+const setRain = m => { mode = m; document.querySelectorAll('#strength button').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === m)); makeStreaks(); };
+function setWeather(w) {
+  storm = w === 'thunder'; document.body.classList.toggle('storm', storm);
+  document.querySelectorAll('#weather button').forEach(x => x.setAttribute('aria-pressed', x.dataset.w === w));
+  $('boltRow').hidden = !storm; $('strike').hidden = !storm;
+  setRain(storm ? 'light' : 'medium');                    // thunder keeps the rain mostly light
+  nextStrike = performance.now() + 1500; nextSheet = performance.now() + 3000;
+}
+document.querySelectorAll('#weather button').forEach(b => b.addEventListener('click', () => setWeather(b.dataset.w)));
+$('strike').addEventListener('click', () => { bolt = makeBolt(); });
+bind('every', 'everyOut', v => everyS = v, v => '~' + v + ' s');
+if (new URLSearchParams(location.search).get('w') === 'thunder') setWeather('thunder');
 
 addEventListener('resize', size);
 const start = () => { size(); requestAnimationFrame(frame); };
