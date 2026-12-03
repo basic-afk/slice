@@ -543,7 +543,9 @@ function tick3(now) {
 
 // =============== INTRO FLOW ===============
 let best = null, used = null, flying = false, settled = false, introStart = performance.now();
-const zoomFor = acc => acc <= 100 ? 15.5 : acc <= 1000 ? 14 : acc <= 5000 ? 12 : 10.5;
+const zoomFor = () => 15.5;
+let skipped = false;
+const panTo = p => { if (Math.abs(p.lat - map.getCenter().lat) + Math.abs(p.lng - map.getCenter().lng) > .0003) map.easeTo({ center: [p.lng, p.lat], duration: 1200 }); };
 const handZoom = p => Math.log2(78271.5 * Math.cos(p.lat * D2R) / (2 * (NEAR - 1) * Math.tan(17.5 * D2R) * 6371000 / innerHeight));
 const nightAt = p => dirOf(p.lat, p.lng).dot(U.sun.value) < -.05;
 function mapNight(on) { if (!mapReady) return; for (const id of ['esri', 's2']) { map.setPaintProperty(id, 'raster-brightness-max', on ? .6 : 1); map.setPaintProperty(id, 'raster-saturation', on ? -.3 : 0); } map.setLayoutProperty('lights', 'visibility', on ? 'visible' : 'none'); }
@@ -554,27 +556,28 @@ function tryFly() {
 }
 function handoff() {
   used = goal || used;
-  const go = () => { mapNight(nightAt(used)); map.jumpTo({ center: [used.lng, used.lat], zoom: handZoom(used) }); document.body.classList.add('mapphase');
+  const go = () => { if (settled || skipped) return; mapNight(nightAt(used)); map.jumpTo({ center: [used.lng, used.lat], zoom: handZoom(used) }); document.body.classList.add('mapphase');
     setTimeout(() => { globeLive = false; }, 1000);
-    map.easeTo({ center: [used.lng, used.lat], zoom: zoomFor(used.acc), duration: reduce ? 0 : 3400, easing: t => 1 - Math.pow(1 - t, 3) }); map.once('moveend', settle); };
+    map.easeTo({ center: [used.lng, used.lat], zoom: zoomFor(used.acc), duration: reduce ? 0 : 3400, easing: t => 1 - Math.pow(1 - t, 3) }); map.once('moveend', () => { if (!skipped) settle(); }); };
   mapReady ? go() : map.once('load', go);
 }
 function settle() {
   if (settled) return; settled = true; flying = false;
   mapNight(false); document.body.classList.add('ready');
-  if (best && best !== used) map.easeTo({ center: [best.lng, best.lat], zoom: zoomFor(best.acc), duration: 1600 });
+  if (best && best !== used) panTo(best);
   setTimeout(saveArea, 2000);
 }
 function skip() {
-  if (settled) return; const p = best || saved || DEFAULT; used = p; anim = null; flying = true;
-  const show = () => { mapNight(false); map.jumpTo({ center: [p.lng, p.lat], zoom: zoomFor(p.acc) }); document.body.classList.add('mapphase'); globeLive = false; settle(); };
+  if (settled || skipped) return; skipped = true; const p = best || saved || DEFAULT; used = p; anim = null; flying = true;
+  // jump straight to your street, hold it on its own for half a second, then bring in the dashboard
+  const show = () => { map.stop(); mapNight(false); map.jumpTo({ center: [p.lng, p.lat], zoom: zoomFor() }); document.body.classList.add('mapphase'); globeLive = false; setTimeout(settle, 500); };
   mapReady ? show() : map.once('load', show);
 }
 // triple tap anywhere to skip the intro
 let taps = [];
 addEventListener('pointerdown', () => { if (settled) return; const n = performance.now(); taps = taps.filter(t => n - t < 700); taps.push(n); if (taps.length >= 3) { taps = []; skip(); } });
 $('replay').addEventListener('click', () => {
-  document.body.classList.remove('menu', 'ready', 'mapphase'); settled = false; flying = true; anim = null; globeLive = true; introStart = performance.now();
+  document.body.classList.remove('menu', 'ready', 'mapphase'); settled = false; skipped = false; flying = true; anim = null; globeLive = true; introStart = performance.now();
   U.sun.value = sunDir(new Date()); camDist = FAR; camLat = 18; camLng = (best || DEFAULT).lng + 55; atmo.uniforms.fade.value = 1; $('app').scrollTop = 0;
   used = best || DEFAULT; setTimeout(() => zoomTo(used, handoff), 1200);
 });
@@ -586,7 +589,7 @@ function accept(p) {
   const first = !best; best = p;
   if (p.src === 'phone' || p.src === 'GPS') try { localStorage.setItem('slice.lastLoc2', JSON.stringify({ lng: p.lng, lat: p.lat, acc: 20000, src: 'last time' })); } catch (e) {}
   if (first || Math.abs(p.lat - (used || p).lat) + Math.abs(p.lng - (used || p).lng) > .05) { loadWeather(p); loadPlace(p); }
-  if (settled) map.easeTo({ center: [p.lng, p.lat], zoom: zoomFor(p.acc), duration: 1600 }); else if (flying && anim) goal = p; else tryFly();
+  if (settled || skipped) { if (settled) panTo(p); } else if (flying && anim) goal = p; else tryFly();
 }
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
 async function tzFix() { const city = TZ.split('/').pop().replace(/_/g, ' '); try { const r = (await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(city))).json()).results[0]; return { lng: r.longitude, lat: r.latitude, acc: 60000, src: 'time zone' }; } catch (e) { return null; } }
