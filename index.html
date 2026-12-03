@@ -16,7 +16,7 @@
 /* VOICE calm, personal. IDEA arriving from orbit onto your street, like the Astronomy lock screen.
    PICTURE a lit 3D Earth (real sun position, city lights, clouds, atmosphere), then satellite map, then faded backdrop.
    COLOUR stone #F1F1EE, ink #1C1B19, orange #E8590C. TYPE Inter Tight. LAYOUT full-screen, one card on top. */
-:root{--bg:#F1F1EE;--ink:#1C1B19;--mute:#5E5C57;--acc:#E8590C}
+:root{--bg:#F1F1EE;--ink:#1C1B19;--mute:#5E5C57;--acc:#E8590C;--gray:.45;--veil:.62}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;font-family:'Inter Tight',system-ui,sans-serif;color:var(--ink);background:#000}
 #map{position:fixed;inset:0;opacity:0;transition:opacity 1.1s ease,filter 1.6s ease}
@@ -25,8 +25,9 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:'Inter Tight',system-
 #globe.off{opacity:0;pointer-events:none}
 #veil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity 1.6s ease,background .6s}
 #wx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
-body.settled #map{filter:grayscale(1) contrast(.85) brightness(1.1)}
-body.settled #veil{opacity:.74}
+body.settled #map{filter:grayscale(var(--gray)) saturate(.85) brightness(1.05)}
+body.settled #veil{opacity:var(--veil)}
+body.peek #veil,body.peek #wx,body.peek #card,body.peek #panel{opacity:0!important;pointer-events:none}
 body.settled #wx{opacity:1}
 body.night #veil{background:#171513}
 .maplibregl-ctrl-attrib{font-size:10px}
@@ -67,7 +68,7 @@ body.settled #card{opacity:1;transform:none}
   <div class="row"><span>Weather</span><span id="wxText">Loading weather…</span></div>
   <div class="row"><span>Location</span><span id="accText">Waiting…</span></div>
   <small id="locHelp" hidden style="color:#C2410C;font-weight:700">Safari isn't sharing your location. Settings › Privacy &amp; Security › Location Services › Safari Websites › While Using. Then reload.</small>
-  <small>Test build 5: Earth intro and weather backdrop. Dashboard cards come later.</small>
+  <small>Test build 6: Earth intro and weather backdrop. Dashboard cards come later.</small>
 </section>
 
 <style>
@@ -96,6 +97,9 @@ body.settled #panel{opacity:1;pointer-events:auto}
   </div>
   <div class="chips"><button type="button" class="go" id="replay">Replay intro</button> <button type="button" id="noon">Replay in daylight</button></div>
   <ul id="log"></ul>
+  <label style="display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0">Map colour <input id="colourIn" type="range" min="0" max="100" value="55" style="flex:1"></label>
+  <label style="display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0 10px">Map strength <input id="strengthIn" type="range" min="0" max="100" value="38" style="flex:1"></label>
+  <div class="chips"><button type="button" id="peek">Show plain map for 6 s</button></div>
   <div class="chips"><span id="offline" style="font-size:13px;color:var(--mute)">Saved map: not yet</span> <button type="button" id="clearMaps">Clear saved maps</button></div>
   <div class="chips"><a href="v1.html">Open test 1 (flat map version)</a></div>
   <p style="font-size:12px;color:var(--mute);margin:0 0 12px">Earth: NASA Blue Marble and Black Marble. Map imagery © Esri, Maxar, Earthstar Geographics; Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2020). Weather: Open-Meteo.</p>
@@ -383,6 +387,12 @@ async function saveArea() {
     log('Saved ' + ok + ' map images around ' + key); showSaved();
   }
 }
+const root = document.documentElement;
+const applyLook = () => { root.style.setProperty('--gray', (1 - $('colourIn').value / 100).toFixed(2)); root.style.setProperty('--veil', (1 - $('strengthIn').value / 100).toFixed(2));
+  try { localStorage.setItem('slice.look', JSON.stringify([$('colourIn').value, $('strengthIn').value])); } catch (e) {} };
+try { const l = JSON.parse(localStorage.getItem('slice.look')); if (l) { $('colourIn').value = l[0]; $('strengthIn').value = l[1]; } } catch (e) {}
+applyLook(); $('colourIn').addEventListener('input', applyLook); $('strengthIn').addEventListener('input', applyLook);
+$('peek').addEventListener('click', () => { document.body.classList.add('peek'); setTimeout(() => document.body.classList.remove('peek'), 6000); });
 $('clearMaps').addEventListener('click', async () => {
   try { await caches.delete('slice-tiles-v1'); } catch (e) {}
   savedAreas = {}; try { localStorage.removeItem('slice.areas'); } catch (e) {}
@@ -392,6 +402,7 @@ $('clearMaps').addEventListener('click', async () => {
 // ================= LOCATION =================
 function accept(p) {
   if (!p) return;
+  if (p.src.startsWith('phone') || p.src === 'GPS') locOff = false;
   if (best && !(p.acc < best.acc * 0.6)) return;
   const first = !best; best = p;
   $('accText').textContent = (locOff ? 'Location is off · guessed from ' : '±' + (p.acc >= 1000 ? (p.acc/1000).toFixed(1) + ' km' : Math.round(p.acc) + ' m') + ' · ') + p.src;
