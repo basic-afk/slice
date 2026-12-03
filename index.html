@@ -31,11 +31,12 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 #map{position:fixed;left:0;right:0;top:0;height:calc(100% + 520px);will-change:transform;transition:filter 2.5s ease}
+body:not(.ready) #map{filter:none!important}
 #veil{position:fixed;inset:0;background:var(--tint);opacity:0;pointer-events:none;transition:opacity 1.6s}
 body.ready #veil{opacity:var(--veil)}
 .layer{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 2.5s ease;overflow:hidden}
 .layer.on{opacity:1}
-body:not(.ready) .layer{opacity:0!important}
+body:not(.ready) .layer,body:not(.ready) #drops,body:not(.ready) #bolt,body:not(.ready) #flash{opacity:0!important}
 canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 120% 80% at 30% 0%,rgba(255,255,255,.95),rgba(215,225,255,.45) 45%,rgba(215,225,255,0) 80%)}
 @keyframes breathe{0%,100%{opacity:.75}50%{opacity:1}}
@@ -49,13 +50,16 @@ canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rim" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rim" x="-10%" y="-15%" width="120%" height="150%" color-interpolation-filters="sRGB">
   <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>
   <feMorphology in="solid" operator="dilate" radius="1.4" result="fat"/>
   <feComposite in="fat" in2="solid" operator="out" result="edge"/>
   <feFlood id="rimColour" flood-color="#ffffff" flood-opacity="0.75"/>
   <feComposite in2="edge" operator="in" result="rimLine"/>
-  <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="rimLine"/></feMerge>
+  <feOffset in="solid" dy="5" result="low"/><feGaussianBlur in="low" stdDeviation="6" result="soft"/>
+  <feFlood flood-color="#000" flood-opacity="0.28"/><feComposite in2="soft" operator="in" result="shade"/>
+  <feComposite in="shade" in2="solid" operator="out" result="shadeOut"/>
+  <feMerge><feMergeNode in="shadeOut"/><feMergeNode in="SourceGraphic"/><feMergeNode in="rimLine"/></feMerge>
 </filter></svg>
 <div id="map" aria-label="Map of where you are"></div>
 <div id="veil"></div>
@@ -71,13 +75,15 @@ canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
   padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px)}
 body.ready #app{opacity:1;transform:none}
 .wrap{max-width:430px;margin:0 auto;display:flex;flex-direction:column;gap:14px;color:var(--card)}
+.top,.hero,.bal-wrap,.note{position:relative;z-index:1}
+.glass{z-index:3}
 .top,.hero,.bal-wrap,.note{text-shadow:0 1px 2px rgba(0,0,0,.28),0 0 1px rgba(0,0,0,.12)}
 .top{display:flex;justify-content:space-between;align-items:baseline;padding:0 18px 0 4px;color:var(--small)}
 .top b{font-size:17px;font-weight:700}.top span{font-size:15px;font-weight:800}
 .hero{display:flex;flex-direction:column;gap:4px;padding:0 4px;color:var(--small)}
 .timeRow{display:flex;align-items:center;gap:12px}
 .g{position:relative;display:inline-block;font-weight:800;line-height:.95}
-.g{filter:drop-shadow(0 4px 10px rgba(0,0,0,.22)) drop-shadow(0 14px 30px rgba(0,0,0,.18))}
+.g,.g *{text-shadow:none!important}
 .g .f{color:color-mix(in srgb,var(--clock) 55%,transparent);filter:url(#rim)}
 .g .s{position:absolute;left:0;top:0;color:transparent;
   background:linear-gradient(180deg,var(--hl) 0%,color-mix(in srgb,var(--hl) 75%,transparent) 18%,color-mix(in srgb,var(--hl) 30%,transparent) 38%,rgba(255,255,255,0) 56%,rgba(255,255,255,.15) 88%,rgba(255,255,255,.35) 100%);
@@ -115,6 +121,7 @@ body.ready #app{opacity:1;transform:none}
 .note{font-size:12px;color:var(--smallsub);padding:4px}
 </style>
 <main id="app">
+  <canvas class="full" id="drops" aria-hidden="true" style="z-index:2"></canvas>
   <div class="wrap">
     <div class="top"><b id="dateLine">Thursday the 3rd of December</b><span id="place">Locating…</span></div>
     <div class="hero">
@@ -157,7 +164,6 @@ body.ready #app{opacity:1;transform:none}
   </div>
 </main>
 
-<canvas class="full" id="drops" aria-hidden="true"></canvas>
 
 <style>
 #tab{position:fixed;right:0;top:calc(env(safe-area-inset-top) + 120px);width:24px;height:96px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:flex-end;opacity:0;transition:opacity 1s .6s}
@@ -548,7 +554,8 @@ let skipped = false;
 const panTo = p => { if (Math.abs(p.lat - map.getCenter().lat) + Math.abs(p.lng - map.getCenter().lng) > .0003) map.easeTo({ center: [p.lng, p.lat], duration: 1200 }); };
 const handZoom = p => Math.log2(78271.5 * Math.cos(p.lat * D2R) / (2 * (NEAR - 1) * Math.tan(17.5 * D2R) * 6371000 / innerHeight));
 const nightAt = p => dirOf(p.lat, p.lng).dot(U.sun.value) < -.05;
-function mapNight(on) { if (!mapReady) return; for (const id of ['esri', 's2']) { map.setPaintProperty(id, 'raster-brightness-max', on ? .6 : 1); map.setPaintProperty(id, 'raster-saturation', on ? -.3 : 0); } map.setLayoutProperty('lights', 'visibility', on ? 'visible' : 'none'); }
+function mapNight(on) { on = false; if (!mapReady) return;   // no darkening: the intro map stays at full brightness
+  for (const id of ['esri', 's2']) { map.setPaintProperty(id, 'raster-brightness-max', on ? .6 : 1); map.setPaintProperty(id, 'raster-saturation', on ? -.3 : 0); } map.setLayoutProperty('lights', 'visibility', on ? 'visible' : 'none'); }
 function tryFly() {
   if (!best || flying || settled) return;
   const left = 1400 - (performance.now() - introStart); if (left > 0) { setTimeout(tryFly, left); return; }
@@ -577,7 +584,7 @@ function skip() {
 let taps = [];
 addEventListener('pointerdown', () => { if (settled) return; const n = performance.now(); taps = taps.filter(t => n - t < 700); taps.push(n); if (taps.length >= 3) { taps = []; skip(); } });
 $('replay').addEventListener('click', () => {
-  document.body.classList.remove('menu', 'ready', 'mapphase'); settled = false; skipped = false; flying = true; anim = null; globeLive = true; introStart = performance.now();
+  document.body.classList.remove('menu', 'ready', 'mapphase'); settled = false; skipped = false; flying = true; drops = []; bolt = null; tx.clearRect(0, 0, W, H); anim = null; globeLive = true; introStart = performance.now();
   U.sun.value = sunDir(new Date()); camDist = FAR; camLat = 18; camLng = (best || DEFAULT).lng + 55; atmo.uniforms.fade.value = 1; $('app').scrollTop = 0;
   used = best || DEFAULT; setTimeout(() => zoomTo(used, handoff), 1200);
 });
