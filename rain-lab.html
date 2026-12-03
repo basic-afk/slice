@@ -93,25 +93,56 @@ function landRadius() {
   return r * opt.big;
 }
 function land(x, y, r) {
-  const d = { x, y, r, s: 0, born: performance.now(), vy: 0, vx: 0, sliding: false, wob: Math.random() * 6 };
+  const d = { x, y, r, tr: r, s: 0, born: performance.now(), vy: 0, vx: 0, sliding: false, wob: Math.random() * 6 };
   // merge with any drop it lands on
   for (const o of drops) {
     if (o.sliding) continue;
     const dx = o.x - x, dy = o.y - y;
     if (dx * dx + dy * dy < (o.r + r) * (o.r + r) * 0.8) {
       const a1 = o.r * o.r, a2 = r * r; o.x = (o.x * a1 + x * a2) / (a1 + a2); o.y = (o.y * a1 + y * a2) / (a1 + a2);
-      o.r = Math.sqrt(a1 + a2); o.s = Math.min(o.s, 0.85); maybeSlide(o); return;
+      o.tr = Math.sqrt((o.tr || o.r) ** 2 + a2); o.s = Math.min(o.s, 0.9); return;
     }
   }
   drops.push(d);
   if (r > 3.5 * opt.big) for (let i = 0; i < 3; i++) {   // tiny splash bits around a bigger hit
     const a = Math.random() * 6.28, dist = r * rnd(1.6, 2.6);
-    drops.push({ x: x + Math.cos(a) * dist, y: y + Math.sin(a) * dist, r: rnd(0.5, 1.2), s: 0, born: performance.now() + 40, vy: 0, vx: 0, sliding: false, wob: 0 });
+    drops.push({ x: x + Math.cos(a) * dist, y: y + Math.sin(a) * dist, r: 0.9, tr: 0.9, s: 0, born: performance.now() + 40, vy: 0, vx: 0, sliding: false, wob: 0 });
   }
   maybeSlide(d);
 }
+// grid lookup so every resting drop can check its neighbours each frame
+function mergeTouching(dt) {
+  const cell = 24, grid = new Map();
+  const key = (x, y) => (Math.floor(x / cell)) + ',' + (Math.floor(y / cell));
+  for (const d of drops) { if (d.sliding || d.into || d.dead) continue; const k = key(d.x, d.y); (grid.get(k) || grid.set(k, []).get(k)).push(d); }
+  for (const d of drops) {
+    if (d.sliding || d.into || d.dead) continue;
+    const cx = Math.floor(d.x / cell), cy = Math.floor(d.y / cell);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const list = grid.get((cx + i) + ',' + (cy + j)); if (!list) continue;
+      for (const o of list) {
+        if (o === d || o.into || o.dead || d.into) continue;
+        const dx = o.x - d.x, dy = o.y - d.y, rr = d.r + o.r;
+        if (dx * dx + dy * dy <= rr * rr) {              // edges touch: the smaller one flows into the bigger one
+          const big = (d.tr || d.r) >= (o.tr || o.r) ? d : o, small = big === d ? o : d;
+          small.into = big; big.tr = Math.sqrt((big.tr || big.r) ** 2 + (small.tr || small.r) ** 2);
+        }
+      }
+    }
+  }
+  for (const d of drops) {
+    if (d.into) {                                        // glide toward the drop it is joining while shrinking
+      const t = d.into; if (t.dead) { d.into = null; continue; }
+      d.x += (t.x - d.x) * Math.min(1, dt * 14); d.y += (t.y - d.y) * Math.min(1, dt * 14); d.r *= Math.max(0, 1 - dt * 12);
+      if (d.r < 0.4) d.dead = true;
+    } else if (d.tr && d.r < d.tr) {                     // grow smoothly to the new size
+      d.r = Math.min(d.tr, d.r + (d.tr - d.r) * Math.min(1, dt * 10) + dt * 2);
+      if (d.r >= d.tr - 0.05) { d.r = d.tr; maybeSlide(d); }
+    }
+  }
+}
 function maybeSlide(d) {
-  if (d.sliding || d.r < 8.5 * opt.big) return;
+  if (d.sliding || d.into || d.r < 8.5 * opt.big) return;
   d.sliding = true;
   const t = rnd(opt.slideMin, Math.max(opt.slideMin, opt.slideMax));   // seconds to cross the screen
   d.vy = (H + 60 - d.y) / t; d.vx = 0; d.lastTrail = d.y;
@@ -181,8 +212,9 @@ function frame(now) {
   const resting = drops.filter(d => !d.sliding);
   if (resting.length > P.cap) { resting.sort((a, b) => a.born - b.born); const kill = new Set(resting.slice(0, resting.length - P.cap)); drops = drops.filter(d => !kill.has(d)); }
 
+  mergeTouching(dt);
   gx.clearRect(0, 0, W, H);
-  tx.save(); tx.globalCompositeOperation = 'destination-out'; tx.fillStyle = 'rgba(0,0,0,' + Math.min(1, dt / 2.2) + ')'; tx.fillRect(0, 0, W, H); tx.restore();
+  tx.save(); tx.globalCompositeOperation = 'destination-out'; tx.fillStyle = 'rgba(0,0,0,' + Math.min(1, dt / 0.45) + ')'; tx.fillRect(0, 0, W, H); tx.restore();
   gx.globalAlpha = Math.min(0.8, opt.clear + 0.2); gx.drawImage(trailC, 0, 0, W, H); gx.globalAlpha = 1;
 
   for (const d of drops) {
@@ -195,11 +227,11 @@ function frame(now) {
       for (const o of drops) {
         if (o === d || o.sliding || o.dead) continue;
         const dx = o.x - d.x, dy = o.y - d.y;
-        if (dx * dx + dy * dy < (d.r + o.r) * (d.r + o.r)) { o.dead = true; d.r = Math.min(d.r * 1.005 + o.r * 0.04, 13 * opt.big); }
+        if (dx * dx + dy * dy < (d.r + o.r) * (d.r + o.r)) { o.dead = true; d.r = Math.min(d.r * 1.005 + o.r * 0.04, 13 * opt.big); d.tr = d.r; }
       }
       // leave a clear wet trail and the odd droplet behind
-      addTrail(d.x, prevY - d.r * 0.4, d.y, d.r * 0.75);
-      if (d.y - d.lastTrail > rnd(25, 60)) { d.lastTrail = d.y; drops.push({ x: d.x + rnd(-1, 1), y: d.y - d.r * 2, r: rnd(0.8, 1.8) * opt.big, s: 1, born: now - 1000, vy: 0, vx: 0, sliding: false, wob: 0 }); }
+      addTrail(d.x, prevY - d.r * 0.4, d.y, d.r * 0.6);
+      if (d.y - d.lastTrail > rnd(9, 20)) { d.lastTrail = d.y; const rr = rnd(0.6, 1.5) * opt.big; drops.push({ x: d.x + rnd(-d.r * 0.3, d.r * 0.3), y: d.y - d.r * 1.6, r: rr, tr: rr, s: 1, born: now - 1000, vy: 0, vx: 0, sliding: false, wob: 0 }); }
       if (d.y > H + 40) d.dead = true;
     }
     drawDrop(d, now);
