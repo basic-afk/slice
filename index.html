@@ -84,11 +84,11 @@ body.ready #app{opacity:1;transform:none}
 .timeRow{display:flex;align-items:center;gap:12px}
 .g{position:relative;display:inline-block;font-weight:800;line-height:.95}
 .g,.g *{text-shadow:none!important}
-.g .f{color:color-mix(in srgb,var(--clock) 55%,transparent);filter:url(#rim)}
+.g .f{color:color-mix(in srgb,var(--clock) 62%,transparent);filter:url(#rim)}
 .g .s{position:absolute;left:0;top:0;color:transparent;
   background:linear-gradient(180deg,var(--hl) 0%,color-mix(in srgb,var(--hl) 75%,transparent) 18%,color-mix(in srgb,var(--hl) 30%,transparent) 38%,rgba(255,255,255,0) 56%,rgba(255,255,255,.15) 88%,rgba(255,255,255,.35) 100%);
   -webkit-background-clip:text;background-clip:text}
-.g.bal .f{color:color-mix(in srgb,var(--clock) 60%,transparent)}
+.g.bal .f{color:color-mix(in srgb,var(--clock) 67%,transparent)}
 #clock{font-size:100px;letter-spacing:-5px}
 .wline{font-size:17px;font-weight:700}.wline b{font-weight:800}
 .sline{font-size:15px;font-weight:600;color:var(--smallsub)}
@@ -197,7 +197,7 @@ body.menu #drawer{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 </nav>
 
 <style>
-#intro{position:fixed;inset:0;background:#000;transition:opacity .9s}
+#intro{position:fixed;inset:0;background:#000;transition:opacity 1.2s ease}
 #intro canvas{width:100%;height:100%;display:block}
 body.mapphase #intro{opacity:0;pointer-events:none}
 body.ready #intro{display:none}
@@ -547,6 +547,23 @@ function tick3(now) {
   requestAnimationFrame(tick3);
 }
 
+// =============== PRELOAD THE ZOOM PATH ===============
+const ESRI = (z, y, x) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const S2 = (z, y, x) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`;
+let preloaded = '';
+function tilePos(lng, lat, z) { const n = 2 ** z, r = lat * D2R; return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)]; }
+function preloadPath(p) {
+  const key = p.lat.toFixed(3) + ',' + p.lng.toFixed(3); if (preloaded === key) return; preloaded = key;
+  const urls = [];
+  for (let z = 4; z <= 17; z++) {                       // low zooms first: they are needed first
+    const [cx, cy] = tilePos(p.lng, p.lat, z), n = 2 ** z, rx = z < 10 ? 1 : 2, ry = z < 10 ? 1 : 3;
+    for (let dy = -ry; dy <= ry + 1; dy++) for (let dx = -rx; dx <= rx; dx++) { const x = (cx + dx + n) % n, y = cy + dy; if (y < 0 || y >= n) continue;
+      urls.push(ESRI(z, y, x)); if (z <= 13) urls.push(S2(z, y, x)); }
+  }
+  let i = 0; const next = async () => { while (i < urls.length) { const u = urls[i++]; try { await fetch(u, { mode: 'cors' }); } catch (e) {} } };
+  for (let k = 0; k < 6; k++) next();
+}
+
 // =============== INTRO FLOW ===============
 let best = null, used = null, flying = false, settled = false, introStart = performance.now();
 const zoomFor = () => 15.5;
@@ -563,7 +580,9 @@ function tryFly() {
 }
 function handoff() {
   used = goal || used;
-  const go = () => { if (settled || skipped) return; mapNight(nightAt(used)); map.jumpTo({ center: [used.lng, used.lat], zoom: handZoom(used) }); document.body.classList.add('mapphase');
+  const go = async () => { if (settled || skipped) return; mapNight(nightAt(used)); map.jumpTo({ center: [used.lng, used.lat], zoom: handZoom(used) });
+    if (!map.areTilesLoaded()) await Promise.race([new Promise(r => map.once('idle', r)), wait(1500)]);
+    if (settled || skipped) return; document.body.classList.add('mapphase');
     setTimeout(() => { globeLive = false; }, 1000);
     map.easeTo({ center: [used.lng, used.lat], zoom: zoomFor(used.acc), duration: reduce ? 0 : 3400, easing: t => 1 - Math.pow(1 - t, 3) }); map.once('moveend', () => { if (!skipped) settle(); }); };
   mapReady ? go() : map.once('load', go);
@@ -593,7 +612,7 @@ $('replay').addEventListener('click', () => {
 const fromPos = (p, src) => ({ lng: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy, src });
 function accept(p) {
   if (!p || (best && !(p.acc < best.acc * .6))) return;
-  const first = !best; best = p;
+  const first = !best; best = p; preloadPath(p);
   if (p.src === 'phone' || p.src === 'GPS') try { localStorage.setItem('slice.lastLoc2', JSON.stringify({ lng: p.lng, lat: p.lat, acc: 20000, src: 'last time' })); } catch (e) {}
   if (first || Math.abs(p.lat - (used || p).lat) + Math.abs(p.lng - (used || p).lng) > .05) { loadWeather(p); loadPlace(p); }
   if (settled || skipped) { if (settled) panTo(p); } else if (flying && anim) goal = p; else tryFly();
