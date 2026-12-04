@@ -2,8 +2,9 @@
 import { S, load, save, uid, dayKey, onChange, publicExport, toMarkdown, syncNow, DEBUG } from './store.js';
 import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
+import { icon, wxIcon } from './icons.js';
 
-export const BUILD = 6;
+export const BUILD = 7;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -145,7 +146,7 @@ function renderHome() {
     ['calendar', 'Calendar', next ? esc(next.title) : 'Nothing planned', next ? (next.date === k ? 'Today ' : new Date(next.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) + ' ') + (next.time || '') : 'Add events or feeds'],
     ['todo', 'To-do', open.length + ' open', open[0] ? esc(open[0].text) : 'All clear'],
     ['notes', 'Notes', S.notes.items.length + ' notes', lastNote ? esc(lastNote.title || 'Untitled') : ''],
-    ['capture', 'Capture', '🎙 Speak or type', 'Sorted for you'],
+    ['capture', 'Capture', 'Speak or type', 'Sorted for you'],
     ['money', 'Money', bal != null ? eur(bal) : '–', eur(S.settings.money.weekly - tot) + ' left this week'],
     ['calories', 'Calories', Math.round(F.sum.kcal) + ' kcal', Math.round(F.sum.p) + 'g protein'],
     ['study', 'Study', studyN + ' items', 'Notes & deadlines'],
@@ -223,7 +224,7 @@ function foodFlow(box, done) {
   const sheet = inner => { box.innerHTML = `<div class="sheet-bg"></div><div class="sheet glass">${inner}</div>`; box.querySelector('.sheet-bg').onclick = () => box.innerHTML = ''; };
   const step1 = () => {
     sheet(`<h2>Add food</h2>
-      <label class="photo-pick">📷 Add photos<input type="file" accept="image/*" multiple id="fPh" hidden></label>
+      <label class="photo-pick">${icon('camera', 20)}&nbsp;Add photos<input type="file" accept="image/*" multiple id="fPh" hidden></label>
       <div class="thumbs" id="fTh">${photos.map(p => `<img src="${p}" alt="">`).join('')}</div>
       <textarea id="fDesc" placeholder="Optional: say what it is (e.g. pasta pesto, big plate)"></textarea>
       <div class="row2"><button class="plain" id="fManual">Type it in myself</button><button class="go" id="fNext" ${photos.length ? '' : 'disabled'}>Estimate</button></div>
@@ -293,11 +294,11 @@ RENDER.calendar = (el) => {
       <div class="cal-grid">${'MTWTFSS'.split('').map(c => `<small>${c}</small>`).join('')}${cells}</div></div>
     <div class="glass card"><span class="lbl">${new Date(calDay).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
       ${list.map(e => `<div class="tx"><span><b>${esc(e.title)}</b><small>${e.time || 'All day'}${e.end ? '–' + e.end : ''}${e.where ? ' · ' + esc(e.where) : ''} · ${esc(e.src || 'Slice')}</small></span>${e.src === 'local' || !e.src ? `<button class="n-x" data-rm="${e.id}" aria-label="Delete">×</button>` : ''}</div>`).join('')}
-      ${todos.map(t => `<div class="tx"><span><b>☐ ${esc(t.text)}</b><small>To-do due</small></span></div>`).join('')}
+      ${todos.map(t => `<div class="tx"><span><b>${icon('box', 16)} ${esc(t.text)}</b><small>To-do due</small></span></div>`).join('')}
       ${list.length + todos.length ? '' : '<p class="sub">Nothing on this day.</p>'}
       <form class="addrow" id="eAdd"><input id="eT" placeholder="New event…" aria-label="Event title"><input type="time" id="eTime" aria-label="Time"><button class="go">Add</button></form></div></div>
     <div class="glass card"><span class="lbl">Calendars</span>
-      ${S.settings.calendars.map(c => `<div class="tx"><span><b>${esc(c.name)}</b><small>${c.ok === false ? '⚠️ could not load (needs the Apps Script helper)' : (S.feeds?.[c.url]?.events.length || 0) + ' events'}${c.school ? ' · school' : ''}</small></span></div>`).join('') || '<p class="sub">Add your iPhone calendar or your KU Leuven timetable as a link in Settings → Connections, or import a .ics file.</p>'}
+      ${S.settings.calendars.map(c => `<div class="tx"><span><b>${esc(c.name)}</b><small>${c.ok === false ? icon('alert', 14) + ' could not load (needs the Apps Script helper)' : (S.feeds?.[c.url]?.events.length || 0) + ' events'}${c.school ? ' · school' : ''}</small></span></div>`).join('') || '<p class="sub">Add your iPhone calendar or your KU Leuven timetable as a link in Settings → Connections, or import a .ics file.</p>'}
       <div class="row2"><label class="plain photo-pick">Import .ics file<input type="file" accept=".ics,text/calendar" id="icsF" hidden></label><button class="plain" id="cRef">Refresh</button></div></div>`;
   el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { calDay = b.dataset.d; RENDER.calendar(el); });
   $('cPrev').onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); RENDER.calendar(el); }; $('cNext').onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); RENDER.calendar(el); };
@@ -345,8 +346,8 @@ function unfile(entry) { if (entry.dest === 'todo') S.todos = S.todos.filter(t =
 RENDER.capture = (el) => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   el.innerHTML = `<div class="glass card cap"><textarea id="capT" placeholder="Type anything… e.g. “dentist tomorrow at 15:00”, “buy oat milk”, “idea: dark map at night”"></textarea>
-      <div class="row2">${SR ? '<button class="plain mic" id="capMic" aria-label="Speak">🎙 Speak</button>' : '<span class="sub">Speaking needs Safari or Chrome</span>'}<button class="go" id="capSave">Save & sort</button></div></div>
-    <div class="glass card"><span class="lbl">Log · everything you captured</span>${[...S.capture].reverse().slice(0, 80).map(c => `<div class="cap-row"><small>${new Date(c.t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${c.voice ? ' · 🎙' : ''}</small><p>${esc(c.text)}</p>
+      <div class="row2">${SR ? '<button class="plain mic" id="capMic" aria-label="Speak">' + icon('mic') + '&nbsp;Speak</button>' : '<span class="sub">Speaking needs Safari or Chrome</span>'}<button class="go" id="capSave">Save & sort</button></div></div>
+    <div class="glass card"><span class="lbl">Log · everything you captured</span>${[...S.capture].reverse().slice(0, 80).map(c => `<div class="cap-row"><small>${new Date(c.t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${c.voice ? ' · ' + icon('mic', 13) : ''}</small><p>${esc(c.text)}</p>
       <div class="chips small">${['notes', 'calendar', 'todo'].map(d => `<button data-c="${c.id}" data-d="${d}" aria-pressed="${c.dest === d}">${d === 'notes' ? 'Notes' : d === 'todo' ? 'To-do' : 'Calendar'}</button>`).join('')}</div></div>`).join('') || '<p class="sub">Nothing captured yet.</p>'}</div>`;
   const saveIt = (voice) => { const v = $('capT').value.trim(); if (!v) return; const e = { id: uid(), t: Date.now(), text: v, voice: !!voice }; const c = classify(v); file(e, c); S.capture.push(e); save(); toast('Saved to ' + (c.dest === 'todo' ? 'To-do' : c.dest === 'calendar' ? 'Calendar' + (c.date ? ' · ' + c.date : '') : 'Notes')); RENDER.capture(el); };
   $('capSave').onclick = () => saveIt(false);
@@ -357,7 +358,7 @@ RENDER.capture = (el) => {
     if (rec) { rec.stop(); return; }
     rec = new SR(); rec.lang = S.settings.capture.lang; rec.interimResults = true; rec.continuous = false; const before = $('capT').value;
     rec.onresult = e => { $('capT').value = (before ? before + ' ' : '') + [...e.results].map(r => r[0].transcript).join(''); voiced = true; };
-    rec.onend = () => { rec = null; $('capMic').textContent = '🎙 Speak'; $('capMic').classList.remove('on'); if (voiced && $('capT').value.trim()) saveIt(true); };
+    rec.onend = () => { rec = null; $('capMic').innerHTML = icon('mic') + '&nbsp;Speak'; $('capMic').classList.remove('on'); if (voiced && $('capT').value.trim()) saveIt(true); };
     rec.onerror = e => toast('Mic: ' + e.error);
     rec.start(); $('capMic').textContent = '■ Stop'; $('capMic').classList.add('on'); }; }
   if (location.hash.includes('capture')) setTimeout(() => $('capT')?.focus(), 200);
@@ -370,10 +371,10 @@ RENDER.weather = async (el) => {
   try {
     const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lng.toFixed(3)}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,sunrise,sunset&forecast_days=7&timezone=auto`)).json();
     if (panel.dataset.section !== 'weather') return;
-    const i0 = d.hourly.time.findIndex(t => t >= new Date().toISOString().slice(0, 13)) || 0, code = c => c >= 95 ? '⛈' : c >= 71 && c <= 86 && !(c >= 80 && c <= 82) ? '❄️' : c >= 51 ? '🌧' : c >= 45 ? '🌫' : c >= 2 ? '☁️' : '☀️';
+    const i0 = d.hourly.time.findIndex(t => t >= new Date().toISOString().slice(0, 13)) || 0, code = c => wxIcon(c, 22);
     const hours = d.hourly.time.slice(Math.max(0, i0), Math.max(0, i0) + 24).map((t, k) => { const i = Math.max(0, i0) + k; return `<div class="hr"><small>${t.slice(11, 16)}</small><span>${code(d.hourly.weather_code[i])}</span><b>${Math.round(d.hourly.temperature_2m[i])}°</b><small>${d.hourly.precipitation_probability[i] ?? 0}%</small></div>`; }).join('');
     el.innerHTML = `<div class="glass card"><span class="lbl">Next 24 hours</span><div class="hours">${hours}</div></div>
-      <div class="glass card"><span class="lbl">This week</span>${d.daily.time.map((t, i) => `<div class="tx"><span><b>${i ? new Date(t).toLocaleDateString('en-GB', { weekday: 'long' }) : 'Today'}</b><small>${d.daily.precipitation_sum[i] ? d.daily.precipitation_sum[i].toFixed(1) + ' mm rain' : 'Dry'} · sunset ${d.daily.sunset[i].slice(11, 16)}</small></span><span class="amt">${code(d.daily.weather_code[i])} ${Math.round(d.daily.temperature_2m_min[i])}° / ${Math.round(d.daily.temperature_2m_max[i])}°</span></div>`).join('')}</div>
+      <div class="glass card"><span class="lbl">This week</span>${d.daily.time.map((t, i) => `<div class="tx"><span><b>${i ? new Date(t).toLocaleDateString('en-GB', { weekday: 'long' }) : 'Today'}</b><small>${d.daily.precipitation_sum[i] ? d.daily.precipitation_sum[i].toFixed(1) + ' mm rain' : 'Dry'} · sunset ${d.daily.sunset[i].slice(11, 16)}</small></span><span class="amt">${wxIcon(d.daily.weather_code[i], 18)} ${Math.round(d.daily.temperature_2m_min[i])}° / ${Math.round(d.daily.temperature_2m_max[i])}°</span></div>`).join('')}</div>
       <p class="sub pad">Data: Open-Meteo. Test other weather looks in Settings → Debug.</p>`;
   } catch (e) { if (panel.dataset.section === 'weather') el.innerHTML = '<p class="sub pad">Weather unavailable right now.</p>'; }
 };

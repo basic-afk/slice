@@ -233,7 +233,7 @@ body.panel #tab{z-index:21}
   .notes{grid-template-columns:240px 340px 1fr}
   .notes[data-level] .n-side,.notes[data-level] .n-list,.notes[data-level] .n-edit{display:block}
   .notes .n-side{border-right:1px solid var(--nl)}.notes .n-list{border-right:1px solid var(--nl)}
-  .n-crumb{pointer-events:none}.n-crumb::first-letter{font-size:0}
+  .n-crumb{pointer-events:none}
   .n-back{visibility:hidden}
   .grid4{grid-template-columns:repeat(4,1fr)}
 }
@@ -246,3 +246,11 @@ body.panel #tab{z-index:21}
 }
 @media (min-width:760px) and (max-width:1199px){ .notes{grid-template-columns:200px 300px 1fr} }
 .b-bar button[hidden],.b-shapes[hidden]{display:none}
+
+/* build 7: menu items keep their full height (they were squashed), bigger menu tab */
+.nav-scroll>*{flex-shrink:0}
+#drawer .item{min-height:84px;justify-content:center}
+#drawer .item b{line-height:1.1!important}
+#tab{width:48px!important;height:150px!important;top:calc(env(safe-area-inset-top) + 110px)!important}
+#tab span{width:12px!important;height:110px!important;border-radius:6px 0 0 6px!important;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+@media (min-width:760px){ .n-crumb svg{display:none} }

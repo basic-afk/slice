@@ -1,21 +1,22 @@
 // Notes: your own sections and subsections, four note types (text, list, checkbox, drawing). Dark by default.
 import { S, save, uid, notePrivate, sectionPrivate } from './store.js';
 import { openBoard } from './board.js';
+import { icon } from './icons.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TYPES = { text: 'Note', list: 'List', check: 'Checklist', draw: 'Drawing' };
-const TICON = { text: '≡', list: '•', check: '☑', draw: '✎' };
+const TICON = { text: icon('text', 16), list: icon('list', 16), check: icon('boxOn', 16), draw: icon('draw', 16) };
 const st = { sec: 'all', note: null };
 export const openNote = (id) => { const n = S.notes.items.find(i => i.id === id); if (n) { st.sec = n.sectionId; st.note = id; } };
 export const openSection = (id) => { st.sec = id; st.note = null; };
 
 function kids(parent) { return S.notes.sections.filter(s => (s.parent || null) === parent); }
 function tree(parent, depth) {
-  return kids(parent).map(s => `<button class="n-sec${st.sec === s.id ? ' on' : ''}" data-sec="${s.id}" style="padding-left:${14 + depth * 16}px">${esc(s.name)}${sectionPrivate(s.id) ? ' <span class="lock" title="Private: Claude never sees this">🔒</span>' : ''}<small>${S.notes.items.filter(n => n.sectionId === s.id).length || ''}</small></button>` + tree(s.id, depth + 1)).join('');
+  return kids(parent).map(s => `<button class="n-sec${st.sec === s.id ? ' on' : ''}" data-sec="${s.id}" style="padding-left:${14 + depth * 16}px">${esc(s.name)}${sectionPrivate(s.id) ? ' <span class="lock" title="Private: Claude never sees this">' + icon('lock', 13) + '</span>' : ''}<small>${S.notes.items.filter(n => n.sectionId === s.id).length || ''}</small></button>` + tree(s.id, depth + 1)).join('');
 }
 function preview(n) {
   if (n.type === 'draw') return `${(n.board?.strokes || []).length} strokes`;
-  if (n.items) return n.items.slice(0, 3).map(i => (n.type === 'check' ? (i.done ? '☑ ' : '☐ ') : '• ') + esc(i.t)).join('<br>');
+  if (n.items) return n.items.slice(0, 3).map(i => (n.type === 'check' ? (i.done ? '[x] ' : '[ ] ') : '• ') + esc(i.t)).join('<br>');
   return esc((n.body || '').slice(0, 110));
 }
 
@@ -30,11 +31,11 @@ export function renderNotes(el) {
       <button class="n-add" data-act="newsec">+ New section</button>
     </aside>
     <section class="n-list">
-      <div class="n-head"><button class="n-crumb" data-act="sections">☰ ${esc(sec ? sec.name : 'All notes')}</button>
+      <div class="n-head"><button class="n-crumb" data-act="sections">${icon('menu', 20)} ${esc(sec ? sec.name : 'All notes')}</button>
         ${sec ? `<button class="n-mini" data-act="secmenu" aria-label="Section options">•••</button>` : ''}</div>
       <div class="n-types">${Object.entries(TYPES).map(([k, v]) => `<button data-new="${k}"><b>${TICON[k]}</b>${v}</button>`).join('')}</div>
       <div class="n-cards">${notes.map(n => `<button class="n-card${n.id === st.note ? ' on' : ''}" data-note="${n.id}">
-        <span class="n-t">${TICON[n.type]} ${esc(n.title || 'Untitled')}${notePrivate(n) ? ' 🔒' : ''}${n.byClaude ? ' <em>from Claude</em>' : ''}</span>
+        <span class="n-t">${TICON[n.type]} <span class="n-tt">${esc(n.title || 'Untitled')}</span>${notePrivate(n) ? ' ' + icon('lock', 13) : ''}${n.byClaude ? ' <em>from Claude</em>' : ''}</span>
         <span class="n-p">${preview(n)}</span></button>`).join('') || '<p class="n-empty">No notes here yet. Pick a type above to start one.</p>'}</div>
     </section>
     <section class="n-edit">${note ? editor(note) : '<p class="n-empty">Pick a note</p>'}</section>
@@ -47,7 +48,7 @@ function editor(n) {
   const secOpts = S.notes.sections.map(s => `<option value="${s.id}"${s.id === n.sectionId ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
   let body = '';
   if (n.type === 'text') body = `<textarea class="n-body" data-f="body" placeholder="Write…">${esc(n.body || '')}</textarea>`;
-  else if (n.type === 'draw') body = `<button class="n-open-board" data-act="board"><span>✎</span>Open the whiteboard<small>${(n.board?.strokes || []).length} strokes · pen draws, fingers move</small></button>`;
+  else if (n.type === 'draw') body = `<button class="n-open-board" data-act="board"><span>${icon('draw', 40)}</span>Open the whiteboard<small>${(n.board?.strokes || []).length} strokes · pen draws, fingers move</small></button>`;
   else {
     const items = n.items || [];
     const order = n.type === 'check' ? [...items.keys()].sort((a, b) => items[a].done - items[b].done) : [...items.keys()];
@@ -56,7 +57,7 @@ function editor(n) {
       <input class="n-it n-new" data-act="additem" placeholder="+ Add item" aria-label="New item"></div>`;
   }
   return `<div class="n-ehead"><button class="n-back" data-act="close">‹ Back</button>
-      <span class="n-tools"><button data-act="pin" aria-pressed="${!!n.pinned}">📌</button><button data-act="priv" aria-pressed="${!!n.private}" title="Private: Claude never reads it">🔒</button><button data-act="del" aria-label="Delete note">🗑</button></span></div>
+      <span class="n-tools"><button data-act="pin" aria-pressed="${!!n.pinned}" aria-label="Pin">${icon('pin', 20)}</button><button data-act="priv" aria-pressed="${!!n.private}" title="Private: Claude never reads it" aria-label="Private">${icon('lock', 20)}</button><button data-act="del" aria-label="Delete note">${icon('trash', 20)}</button></span></div>
     <input class="n-title" data-f="title" value="${esc(n.title || '')}" placeholder="Title">
     <div class="n-meta"><select data-act="move" aria-label="Section">${secOpts}</select> · ${TYPES[n.type]}${notePrivate(n) ? ' · <b>private</b> (never synced)' : ''}</div>
     ${body}`;
@@ -98,7 +99,7 @@ function wire(el) {
   act('move', e => { const n = note(); n.sectionId = e.target.value; touch(n); });
   act('board', () => boardFor(note(), rerender));
   el.querySelectorAll('[data-f]').forEach(i => i.addEventListener('input', () => { const n = note(); n[i.dataset.f] = i.value; touch(n); }));
-  el.querySelectorAll('[data-f=title]').forEach(i => i.addEventListener('input', () => { const c = el.querySelector(`[data-note="${st.note}"] .n-t`); if (c) c.firstChild.textContent = c.firstChild.textContent.slice(0, 2) + (i.value || 'Untitled'); }));
+  el.querySelectorAll('[data-f=title]').forEach(i => i.addEventListener('input', () => { const c = el.querySelector(`[data-note="${st.note}"] .n-tt`); if (c) c.textContent = i.value || 'Untitled'; }));
   el.querySelectorAll('[data-it]').forEach(i => {
     i.addEventListener('input', () => { const n = note(); n.items[+i.dataset.it].t = i.value; touch(n); });
     i.addEventListener('keydown', e => { const n = note(), k = +i.dataset.it;
