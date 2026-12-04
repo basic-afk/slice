@@ -1,0 +1,79 @@
+{
+  "rev": 6,
+  "updated": "2026-12-04",
+  "notes": [
+    {
+      "key": "to-test",
+      "title": "🧪 To test (build 6)",
+      "items": [
+        "Sun look: warm light from the corner + slow soft rays (Settings → Debug → Sun)",
+        "Rain: clearer see-through drops, small splash when they land, light / medium / heavy (Debug)",
+        "Snow look (new) (Debug → Snow)",
+        "Weather effects Full / Soft / Off (Settings → Look & weather)",
+        "Parallax on/off (Settings → Look & weather)",
+        "Big euro figure = real Revolut balance (after the sheet is connected)",
+        "Menu: new order, Study + Apps at the bottom",
+        "Home: tap every part (time, balance, calories, today, spending, small tiles) → opens its tab",
+        "Home screen settings: move tiles up/down, hide tiles",
+        "Cordel: tap the tick = done today, tap the word = opens your Cordel link",
+        "Singing tick turns on by itself after a Strum & Sing session",
+        "Today so far: live list (food, spending, to-dos done, events)",
+        "Tablet (Tab S10) and computer layouts",
+        "Settings: Home screen, Features, Look & weather, Connections, Data & privacy, Debug, About",
+        "Debug: force weather, force location, replay intro, fake data, reset debug",
+        "Debug: map cache list (places + MB), clear places, clear all, storage used",
+        "Calories: today + protein/carbs/fat, + button, photos → questions → estimate",
+        "Calories: type food in yourself (works without key)",
+        "Money: balance, week budget bars with daily budget line, spending history",
+        "Notes: dark by default, light mode in Settings → Features",
+        "Notes: make sections and subsections (e.g. Groceries)",
+        "Notes: text, list, checklist, drawing notes; pin; 🔒 private",
+        "Whiteboard on the Tab S10: S Pen pressure, palm on screen does not draw",
+        "Whiteboard: 2 fingers move + zoom, pen / pencil / marker / eraser / lasso / shapes / colours / size / undo / redo",
+        "To-do: add with date and Study tag; overdue / today / coming up",
+        "Calendar: month view, add events, import a .ics file, calendar links",
+        "Capture: type or speak (🎙), sorted to Notes / Calendar / To-do, change it with the chips, full log",
+        "Capture: “buy …” goes into your Groceries list if it exists",
+        "Weather tab: next 24 hours + week",
+        "Study tab and Apps tab (edit / add apps)",
+        "Save notes for Claude (Data & privacy) → save to Google Drive folder “Slice”",
+        "Backup export / import",
+        "Map tiles: Leuven saved for good; new places saved; deletion rules",
+        "App opens without internet (after one online visit)",
+        "Spotify now playing (after setup)"
+      ]
+    },
+    {
+      "key": "not-finished",
+      "title": "🔧 Not finished / needs more work",
+      "items": [
+        "💻 Apps Script update (Code.gs) for live Money data, auto-sync of notes and calendar links",
+        "🔧 Claude API key for photo calorie estimates (Settings → Connections)",
+        "🔧 Spotify: make an app on developer.spotify.com, paste the Client ID, tap Connect",
+        "🔧 iPhone calendar link (Public Calendar) — needs the Apps Script helper to load",
+        "🔧 KU Leuven timetable link from KU Loket → Agenda Sync",
+        "🔧 Toledo deadlines: no direct feed found yet",
+        "🔧 Cordel link: add it in Settings → Features",
+        "💻 Google Drive / Docs files inside Slice (needs Google Cloud setup)",
+        "💻 KU Leuven mail inside Slice (needs a Microsoft app, likely blocked by KU Leuven)",
+        "⚠️ Design mockups not updated this run",
+        "⚠️ Whiteboard not tested on a real Tab S10 yet; no text tool or images",
+        "⚠️ Repeating events in .ics files are not expanded",
+        "⚠️ Capture sorting uses keywords, not AI",
+        "⚠️ No app icon yet"
+      ]
+    },
+    {
+      "key": "ideas",
+      "title": "💡 Ideas waiting for approval",
+      "items": [
+        "Let Claude sort Capture entries (uses your API key)",
+        "Barcode scanning + pantry in Calories (from Calorie Ledger)",
+        "Spending categories (food, transport…) from store names",
+        "Daily scheduled Claude run that reads your App notes and updates these lists",
+        "Study timer in the Study tab",
+        "Face ID lock for private notes"
+      ]
+    }
+  ]
+}

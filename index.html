@@ -11,6 +11,8 @@
 <link rel="preload" href="assets/night.jpg" as="image" crossorigin="anonymous">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <style>
 /* Slice · iPhone test build: looks only. Intro from space, your street as the backdrop, weather on top, glass dashboard. */
@@ -46,6 +48,14 @@ canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 @keyframes sparkglow{0%,26%,100%{opacity:0}18%{opacity:.45}}
 @keyframes tw{0%,100%{opacity:.25}50%{opacity:.95}}
 @keyframes shoot2{0%,90%{opacity:0;translate:0 0}91%{opacity:1}100%{opacity:0;translate:-240px 70px}}
+@keyframes rays{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes fall{from{transform:translate(0,-8vh)}to{transform:translate(var(--sway),108vh)}}
+.sunrays{position:absolute;right:-700px;top:-700px;width:1400px;height:1400px;opacity:.75;filter:blur(7px);
+  background:repeating-conic-gradient(from 0deg,rgba(255,238,196,.16) 0deg 2.5deg,rgba(255,238,196,0) 4deg 9deg,rgba(255,238,196,.09) 10deg 11.5deg,rgba(255,238,196,0) 13deg 21deg);
+  -webkit-mask-image:radial-gradient(circle,#000 6%,rgba(0,0,0,.5) 22%,transparent 48%);mask-image:radial-gradient(circle,#000 6%,rgba(0,0,0,.5) 22%,transparent 48%);animation:rays 240s linear infinite}
+.flake{position:absolute;top:0;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.6);animation:fall linear infinite}
+body.ready[data-fx="0.5"] .layer.on,body.ready[data-fx="0.5"] #drops{opacity:.5!important}
+body[data-fx="0"] .layer,body[data-fx="0"] #drops,body[data-fx="0"] #bolt,body[data-fx="0"] #flash{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -66,6 +76,7 @@ canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 <div class="layer" id="sunL"></div>
 <div class="layer" id="cloudL"></div>
 <div class="layer" id="nightL"></div>
+<div class="layer" id="snowL"></div>
 <canvas class="full" id="bolt" aria-hidden="true"></canvas>
 <div id="flash" aria-hidden="true"></div>
 <canvas class="full layer" id="streaks" aria-hidden="true"></canvas>
@@ -123,44 +134,38 @@ body.ready #app{opacity:1;transform:none}
 <main id="app">
   <canvas class="full" id="drops" aria-hidden="true" style="z-index:2"></canvas>
   <div class="wrap">
-    <div class="top"><b id="dateLine">Thursday the 3rd of December</b><span id="place">Locating…</span></div>
-    <div class="hero">
+    <div class="top" data-tile="top"><b id="dateLine">Thursday the 3rd of December</b><span id="place" data-go="weather">Locating…</span></div>
+    <div class="hero tap" data-tile="clock" data-go="weather">
       <div class="timeRow"><span class="g" id="clock"><span class="f" id="clockF">--:--</span><span class="s" aria-hidden="true" id="clockS">--:--</span></span><span id="wicon"></span></div>
       <span class="wline"><b id="tempTxt">–°</b> · <span id="nextTxt">Checking the weather…</span></span>
       <span class="sline" id="sunTxt">&nbsp;</span>
     </div>
-    <div class="bal-wrap">
+    <div class="bal-wrap tap" data-tile="balance" data-go="money">
       <span class="lbl">01 — Revolut balance</span>
       <div style="display:flex;align-items:baseline;gap:4px">
-        <span class="g bal" style="font-size:86px;letter-spacing:-5px"><span class="f">€62</span><span class="s" aria-hidden="true">€62</span></span>
-        <span class="g bal" style="font-size:30px;letter-spacing:-1px"><span class="f">.40</span><span class="s" aria-hidden="true">.40</span></span>
+        <span class="g bal" id="balMain" style="font-size:86px;letter-spacing:-5px"><span class="f">€62</span><span class="s" aria-hidden="true">€62</span></span>
+        <span class="g bal" id="balCents" style="font-size:30px;letter-spacing:-1px"><span class="f">.40</span><span class="s" aria-hidden="true">.40</span></span>
       </div>
-      <span style="font-size:14px;color:var(--smallsub)">Revolut · sample until it's connected</span>
+      <span style="font-size:14px;color:var(--smallsub)" id="balSub">Revolut · sample until it's connected</span>
     </div>
-    <div class="glass pair">
-      <div><span class="lbl">02 — Calories</span><span class="big">1640</span><span class="sub">of 2400 kcal</span><span style="font-size:14px;font-weight:700">760 to go</span></div>
+    <div class="glass pair" data-tile="calsess">
+      <div class="tap" data-go="calories"><span class="lbl">02 — Calories</span><span class="big" id="calBig">0</span><span class="sub" id="calSub">of 2400 kcal</span><span style="font-size:14px;font-weight:700" id="calLeft">2400 to go</span></div>
       <div><span class="lbl">03 — Sessions</span>
-        <div class="sess">Cordel <span class="tick" role="img" aria-label="Done"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--tint)"><path d="M20 6 9 17l-5-5"/></svg></span></div>
-        <a class="sess" href="https://basic-afk.github.io/strum-and-sing/" style="color:inherit;text-decoration:none">Singing <span class="start">Start</span></a>
+        <div class="sess tap" id="cordRow" role="button" tabindex="0">Cordel <button type="button" class="tick" id="cordTick" aria-label="Mark Cordel done"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--tint)"><path d="M20 6 9 17l-5-5"/></svg></button></div>
+        <a class="sess" id="singRow" href="https://basic-afk.github.io/strum-and-sing/" style="color:inherit;text-decoration:none">Singing <span class="start">Start</span></a>
       </div>
     </div>
-    <div class="glass card">
+    <div class="glass card tap" data-tile="today" data-go="calendar">
       <span class="lbl">04 — Today so far</span>
-      <div class="ev"><div class="rail"><span class="tick" style="width:20px;height:20px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--tint)"><path d="M20 6 9 17l-5-5"/></svg></span><i></i></div><div class="txt"><span class="t">08:40</span><span class="h">Cordel session done</span><span class="t">Portuguese · 11 min</span></div></div>
-      <div class="ev"><div class="rail"><span class="dot"></span><i></i></div><div class="txt"><span class="t">12:30</span><span class="h">Lunch logged · 640 kcal</span><span class="t">Calorie Ledger</span></div></div>
-      <div class="ev"><div class="rail"><span class="dot"></span><i></i></div><div class="txt"><span class="t">17:10</span><span class="h">Spent €8.20 on groceries</span><span class="t">Revolut</span></div></div>
-      <div class="ev"><div class="rail"><span style="display:block;width:20px;height:20px;border-radius:10px;border:2px dashed #E8590C"></span></div>
-        <div class="txt" style="flex-direction:row;justify-content:space-between;align-items:center;padding:0"><span style="display:flex;flex-direction:column;gap:2px"><span class="h">Singing isn't done yet</span><span class="t">About 10 minutes</span></span><a class="start" style="padding:10px 14px;border-radius:20px" href="https://basic-afk.github.io/strum-and-sing/">Start</a></div></div>
+      <div id="todayList"></div>
     </div>
-    <div class="glass card" style="gap:0">
-      <span class="lbl" style="display:flex;justify-content:space-between">05 — Spending this week <span style="font-weight:500;color:var(--cardsub)">€37.60</span></span>
-      <div class="bars" role="img" aria-label="Spent per day: Mon €12, Tue €9, Wed €8.40, Thu €8.20">
-        <div>12<i style="height:48px"></i>M</div><div>9<i style="height:36px"></i>T</div><div>8.4<i style="height:34px"></i>W</div>
-        <div style="color:var(--card);font-weight:700">8.2<i style="height:33px;background:#E8590C;opacity:1"></i>T</div>
-        <div><i style="height:4px;opacity:.3"></i>F</div><div><i style="height:4px;opacity:.3"></i>S</div><div><i style="height:4px;opacity:.3"></i>S</div>
-      </div>
+    <div class="glass card tap" style="gap:0" data-tile="spend" data-go="money">
+      <span class="lbl" style="display:flex;justify-content:space-between">05 — Spending this week <span style="font-weight:500;color:var(--cardsub)" id="spendTotal">€0</span></span>
+      <div class="bars" role="img" id="spendBars"></div>
     </div>
-    <span class="note">Test build: time, weather and location are live; balance, calories, sessions and spending are samples.</span>
+    <div class="glass card tap" id="musicTile" data-tile="music" hidden></div>
+    <div class="minis" id="homeTiles" data-tile="shortcuts"></div>
+    <span class="note" id="buildLbl">Test build 6</span>
   </div>
 </main>
 
@@ -183,18 +188,7 @@ body.menu #drawer{transform:none}body.menu #scrim{opacity:1;pointer-events:auto}
 </style>
 <button id="tab" type="button" aria-label="Open menu (or swipe left from the right edge)"><span></span></button>
 <div id="scrim"></div>
-<nav id="drawer" aria-label="Menu">
-  <button class="glass item" type="button"><small>01</small><b>Apps</b><small>Coming next</small></button>
-  <button class="glass item" type="button"><small>02</small><b>Study</b><small>Coming next</small></button>
-  <h3>Preview weather</h3>
-  <div class="chips" id="wxChips">
-    <button type="button" data-w="live" aria-pressed="true">Live</button><button type="button" data-w="sun" aria-pressed="false">Sun</button>
-    <button type="button" data-w="clouds" aria-pressed="false">Clouds</button><button type="button" data-w="rain" aria-pressed="false">Rain</button>
-    <button type="button" data-w="thunder" aria-pressed="false">Thunder</button><button type="button" data-w="night" aria-pressed="false">Night</button>
-  </div>
-  <h3>Test</h3>
-  <div class="chips"><button type="button" id="replay">Replay intro</button></div>
-</nav>
+<nav id="drawer" aria-label="Menu"></nav>
 
 <style>
 #intro{position:fixed;inset:0;background:#000;transition:opacity 1.2s ease}
@@ -205,6 +199,7 @@ body.ready #intro{display:none}
 <div id="intro"><canvas id="globe" aria-label="Earth seen from space"></canvas></div>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script type="module" src="js/app.js"></script>
 <script type="module">
 import * as THREE from 'three';
 {
@@ -222,6 +217,7 @@ const LOOKS = {
   sun:     { tint: '#e0d89d', colour: .75, grey: 1,  bright: 1.08, glass: .20, clock: '#f1a921', small: '#e8bb61', card: '#180900', rim: '#e3bc59', icon: '#f1a815', hl: '#ffe049' },
   clouds:  { tint: '#ECE7D2', colour: .75, grey: .9, bright: 1.02, glass: .20, clock: '#bbb9b6', small: '#363635', card: '#202020', rim: '#f0efef', icon: '#d9d7d4', hl: '#e5f3f4' },
   rain:    { tint: '#98d3ee', colour: .75, grey: .8, bright: .98, glass: .20, clock: '#5172f4', small: '#99bbe5', card: '#020119', rim: '#90c3ed', icon: '#e9f9ff', hl: '#DDE6F0' },
+  snow:    { tint: '#dfe6ee', colour: .6, grey: .7, bright: 1.06, glass: .22, clock: '#7d93b5', small: '#4f6078', card: '#14202e', rim: '#ffffff', icon: '#ffffff', hl: '#ffffff' },
   thunder: { tint: '#98d3ee', colour: .75, grey: .8, bright: .95, glass: .20, clock: '#5172f4', small: '#99bbe5', card: '#020119', rim: '#90c3ed', icon: '#e9f9ff', hl: '#DDE6F0' }
 };
 const lum = h => { const n = parseInt(h.slice(1, 7), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
@@ -247,7 +243,7 @@ function iconSVG(k, temp) {
   else if (k === 'night') { shapes = '<circle cx="38" cy="42" r="32"/>'; mask = '<circle cx="60" cy="22" r="25" fill="#000"/>'; txt = t(29, 60); }
   else if (k === 'clouds') { shapes = cloud(0); txt = t(42, 54); }
   else { shapes = cloud(-8); txt = t(42, 46); }
-  const extra = k === 'rain' ? '<g stroke="#3B9BFF" stroke-width="4" stroke-linecap="round"><line x1="28" y1="60" x2="24" y2="72"/><line x1="42" y1="60" x2="38" y2="72"/><line x1="56" y1="60" x2="52" y2="72"/></g>'
+  const extra = k === 'snow' ? '<g fill="#fff" stroke="#9fb3cc" stroke-width="1"><circle cx="28" cy="66" r="3.4"/><circle cx="42" cy="72" r="3.4"/><circle cx="56" cy="66" r="3.4"/></g>' : k === 'rain' ? '<g stroke="#3B9BFF" stroke-width="4" stroke-linecap="round"><line x1="28" y1="60" x2="24" y2="72"/><line x1="42" y1="60" x2="38" y2="72"/><line x1="56" y1="60" x2="52" y2="72"/></g>'
     : k === 'thunder' ? '<path d="M44 56 L34 70 L42 70 L37 80 L52 63 L44 63 L49 56 Z" fill="#FFD21F"/>' : '';
   return `<svg width="76" height="76" viewBox="0 0 80 80" role="img" aria-label="${k}"><defs><mask id="cut"><rect width="80" height="80" fill="#fff"/>${mask}${txt}</mask></defs>`
     + `<g mask="url(#cut)" style="fill:var(--icon);stroke:var(--icon)">${shapes}</g>${extra}</svg>`;
@@ -263,9 +259,16 @@ function tickClock() {
 tickClock(); setInterval(tickClock, 5000);
 
 // =============== WEATHER FX LAYERS ===============
-// sun: very slight breathing warmth
-$('sunL').innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse 110% 140% at 100% 0%,rgba(255,214,130,.30) 0%,rgba(255,226,165,.14) 35%,rgba(255,236,200,0) 70%);animation:breathe 9s ease-in-out infinite"></div>'
-  + '<div style="position:absolute;left:-60%;top:-20%;width:40%;height:140%;transform:rotate(25deg);background:linear-gradient(90deg,rgba(255,245,215,0),rgba(255,245,215,.16),rgba(255,245,215,0));animation:sweep 14s ease-in-out infinite"></div>';
+// sun: warm light from the top-right corner, soft slow rays, nothing over the text centre
+$('sunL').innerHTML =
+  '<div style="position:absolute;inset:0;background:radial-gradient(ellipse 120% 90% at 92% -8%,rgba(255,206,120,.42) 0%,rgba(255,220,160,.20) 30%,rgba(255,236,205,.06) 55%,rgba(255,240,215,0) 75%)"></div>'
+  + '<div class="sunrays"></div>'
+  + '<div style="position:absolute;right:-90px;top:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,252,236,.95) 0%,rgba(255,236,180,.55) 22%,rgba(255,214,140,.18) 48%,rgba(255,214,140,0) 70%);animation:breathe 9s ease-in-out infinite"></div>'
+  + '<div style="position:absolute;inset:0;background:linear-gradient(200deg,rgba(255,180,90,0) 40%,rgba(255,170,80,.08) 100%)"></div>';
+// snow: soft flakes drifting down at different speeds and sizes
+{ let html = ''; for (let i = 0; i < 70; i++) { const sz = rnd(2, 6.5), dur = rnd(9, 20), blur = sz > 5 ? 1.2 : 0;
+    html += `<span class="flake" style="left:${rnd(-5, 100).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;opacity:${rnd(.5, .95).toFixed(2)};filter:blur(${blur}px);--sway:${rnd(-40, 40).toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:${(-rnd(0, dur)).toFixed(1)}s"></span>`; }
+  $('snowL').innerHTML = html; }
 // clouds: round, seen from above, drifting slowly in a new direction each day
 {
   const doy = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 864e5), ang = Math.round((doy * 137.508) % 360);
@@ -342,18 +345,23 @@ function merge(dt) {
 function drawDrop(d, now) {
   const age = (now - d.born) / 1000; if (age < 0) return;
   d.s = Math.min(1, d.s + (age < .14 ? .18 : 1));
-  const pop = age < .14 ? 1 + .25 * Math.sin(age / .14 * Math.PI) : 1, r = d.r * d.s * pop; if (r < .4) return;
-  const ry = d.sliding ? r * 1.25 : r, clear = .45;
-  if (r < 2.6) { gx.globalAlpha = clear; gx.fillStyle = 'rgba(255,255,255,.42)'; gx.beginPath(); gx.arc(d.x, d.y, r, 0, 6.283); gx.fill();
-    gx.fillStyle = 'rgba(20,30,40,.35)'; gx.beginPath(); gx.arc(d.x, d.y - r * .35, r * .55, 0, 6.283); gx.fill(); gx.globalAlpha = 1; return; }
-  gx.save(); gx.beginPath(); gx.ellipse(d.x, d.y, r, ry, 0, 0, 6.283); gx.clip(); gx.globalAlpha = clear;
-  const k = 4.5, sw = Math.min(r * 2 * k, W), sh = Math.min(r * 2 * k, H), sxp = Math.min(Math.max(0, d.x - sw / 2), W - sw), syp = Math.min(Math.max(0, d.y - sh / 2), H - sh);
-  gx.save(); gx.translate(d.x, d.y); gx.scale(1, -1); gx.drawImage(sharp, sxp, syp, sw, sh, -r, -ry, r * 2, ry * 2); gx.restore();
-  const g = gx.createRadialGradient(d.x, d.y + ry * .25, r * .3, d.x, d.y, r * 1.05);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(10,15,25,.08)'); g.addColorStop(1, 'rgba(10,15,25,.55)'); gx.fillStyle = g; gx.fillRect(d.x - r, d.y - ry, r * 2, ry * 2);
-  gx.globalAlpha = .7; gx.strokeStyle = 'rgba(255,255,255,.85)'; gx.lineWidth = Math.max(1, r * .16);
-  gx.beginPath(); gx.ellipse(d.x, d.y + ry * .12, r * .72, ry * .72, 0, .25 * Math.PI, .75 * Math.PI); gx.stroke();
-  gx.fillStyle = 'rgba(255,255,255,.75)'; gx.beginPath(); gx.ellipse(d.x - r * .38, d.y - ry * .42, r * .16, ry * .11, -.5, 0, 6.283); gx.fill(); gx.restore();
+  // landing: the drop hits flat and wide, then pulls back round; a faint ring spreads out
+  const hit = age < .16 ? 1 - age / .16 : 0, r = d.r * d.s; if (r < .4) return;
+  const rx = r * (1 + .38 * hit), ry0 = r * (1 - .28 * hit), ry = d.sliding ? ry0 * 1.25 : ry0, clear = .62;
+  if (age < .3 && d.r > 1.8 && !d.sliding) { const k = age / .3; gx.globalAlpha = (1 - k) * .28; gx.strokeStyle = '#fff'; gx.lineWidth = .8; gx.beginPath(); gx.ellipse(d.x, d.y, r * (1.2 + k * 1.6), r * (1.05 + k * 1.3), 0, 0, 6.283); gx.stroke(); gx.globalAlpha = 1; }
+  if (r < 2.6) { gx.globalAlpha = .7; gx.fillStyle = 'rgba(255,255,255,.16)'; gx.beginPath(); gx.ellipse(d.x, d.y, rx, ry, 0, 0, 6.283); gx.fill();
+    gx.strokeStyle = 'rgba(255,255,255,.35)'; gx.lineWidth = .6; gx.stroke();
+    gx.fillStyle = 'rgba(255,255,255,.7)'; gx.beginPath(); gx.arc(d.x - rx * .3, d.y - ry * .35, Math.max(.4, r * .22), 0, 6.283); gx.fill(); gx.globalAlpha = 1; return; }
+  gx.save(); gx.beginPath(); gx.ellipse(d.x, d.y, rx, ry, 0, 0, 6.283); gx.clip(); gx.globalAlpha = clear;
+  const k = 3.2, sw = Math.min(r * 2 * k, W), sh = Math.min(r * 2 * k, H), sxp = Math.min(Math.max(0, d.x - sw / 2), W - sw), syp = Math.min(Math.max(0, d.y - sh / 2), H - sh);
+  gx.save(); gx.translate(d.x, d.y); gx.scale(1, -1); gx.drawImage(sharp, sxp, syp, sw, sh, -rx, -ry, rx * 2, ry * 2); gx.restore();
+  gx.globalAlpha = 1;
+  const g = gx.createRadialGradient(d.x, d.y + ry * .2, r * .45, d.x, d.y, r * 1.02);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.82, 'rgba(10,15,25,.04)'); g.addColorStop(1, 'rgba(10,15,25,.22)'); gx.fillStyle = g; gx.fillRect(d.x - rx, d.y - ry, rx * 2, ry * 2);
+  gx.globalAlpha = .55; gx.strokeStyle = 'rgba(255,255,255,.8)'; gx.lineWidth = Math.max(.8, r * .1);
+  gx.beginPath(); gx.ellipse(d.x, d.y + ry * .1, rx * .74, ry * .74, 0, .28 * Math.PI, .72 * Math.PI); gx.stroke();
+  gx.globalAlpha = .85; gx.fillStyle = 'rgba(255,255,255,.8)'; gx.beginPath(); gx.ellipse(d.x - rx * .36, d.y - ry * .42, rx * .14, ry * .09, -.5, 0, 6.283); gx.fill(); gx.restore();
+  gx.globalAlpha = .35; gx.strokeStyle = 'rgba(255,255,255,.6)'; gx.lineWidth = .7; gx.beginPath(); gx.ellipse(d.x, d.y, rx, ry, 0, 0, 6.283); gx.stroke(); gx.globalAlpha = 1;
 }
 function trail(x, y0, y1, w) { const a = Math.max(0, Math.floor(x - w / 2)), top = Math.max(0, Math.floor(Math.min(y0, y1))), bw = Math.min(W - a, Math.ceil(w)), bh = Math.min(H - top, Math.ceil(Math.abs(y1 - y0)) + 1);
   if (bw > 0 && bh > 0) tx.drawImage(sharp, a, top, bw, bh, a, top, bw, bh); }
@@ -437,7 +445,7 @@ function fxFrame(now) {
 
 function setScene(k, level) {
   scene = k; applyLook(k);
-  $('sunL').classList.toggle('on', k === 'sun'); $('cloudL').classList.toggle('on', k === 'clouds'); $('nightL').classList.toggle('on', k === 'night');
+  $('sunL').classList.toggle('on', k === 'sun'); $('snowL').classList.toggle('on', k === 'snow'); $('cloudL').classList.toggle('on', k === 'clouds'); $('nightL').classList.toggle('on', k === 'night');
   $('streaks').classList.toggle('on', k === 'rain' || k === 'thunder');
   rainLevel = k === 'rain' ? (level || 'medium') : k === 'thunder' ? 'light' : null;
   storm = k === 'thunder'; if (storm) { nextStrike = performance.now() + 1500; nextSheet = performance.now() + 3000; }
@@ -446,8 +454,8 @@ function setScene(k, level) {
 
 // =============== LIVE WEATHER ===============
 let live = null, lastTemp = '–°', forced = 'live';
-const cat = (c, day) => c >= 95 ? 'thunder' : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) ? 'rain' : ((c >= 71 && c <= 77) || c === 85 || c === 86 || c === 2 || c === 3 || c === 45 || c === 48) ? 'clouds' : day ? 'sun' : 'night';
-const NAME = { thunder: 'Thunder', rain: 'Rain', clouds: 'Clouds', sun: 'Clear skies', night: 'Clear skies' };
+const cat = (c, day) => c >= 95 ? 'thunder' : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) ? 'rain' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c === 2 || c === 3 || c === 45 || c === 48) ? 'clouds' : day ? 'sun' : 'night';
+const NAME = { snow: 'Snow', thunder: 'Thunder', rain: 'Rain', clouds: 'Clouds', sun: 'Clear skies', night: 'Clear skies' };
 const hhmm = iso => iso.slice(11, 16);
 async function loadWeather(p) {
   try {
@@ -470,16 +478,16 @@ async function loadWeather(p) {
 }
 async function loadPlace(p) {
   try { const d = await (await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + p.lat + '&longitude=' + p.lng + '&localityLanguage=en')).json();
-    $('place').textContent = d.city || d.locality || 'Here'; } catch (e) { $('place').textContent = 'Here'; }
+    $('place').textContent = d.city || d.locality || 'Here'; document.dispatchEvent(new CustomEvent('slice:place', { detail: d.city || d.locality || '' })); } catch (e) { $('place').textContent = 'Here'; }
 }
-document.querySelectorAll('#wxChips button').forEach(b => b.addEventListener('click', () => {
-  forced = b.dataset.w; document.querySelectorAll('#wxChips button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (forced === 'live') { if (live) setScene(live.k, live.level); } else setScene(forced);
-}));
+function setForced(k, lvl) {                         // used by Settings → Debug (not saved)
+  forced = k || 'live';
+  if (forced === 'live') { if (live) setScene(live.k, live.level); } else setScene(forced, lvl);
+}
 
 // =============== MAP (satellite, then your backdrop) ===============
 const EXTRA = 520;                                   // the map is taller than the screen so it can drift behind the cards
-const map = new maplibregl.Map({ container: 'map', interactive: false, attributionControl: false, fadeDuration: 0, center: [DEFAULT.lng, DEFAULT.lat], zoom: 3, preserveDrawingBuffer: true,
+const map = new maplibregl.Map({ container: 'map', interactive: false, attributionControl: false, fadeDuration: 0, maxTileCacheSize: 600, cancelPendingTileRequestsWhileZooming: false, refreshExpiredTiles: false, center: [DEFAULT.lng, DEFAULT.lat], zoom: 3, preserveDrawingBuffer: true,
   style: { version: 8, projection: { type: 'globe' }, sources: {
       esri: { type: 'raster', tileSize: 256, maxzoom: 18, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
       s2: { type: 'raster', tileSize: 256, maxzoom: 14, tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'] },
@@ -491,7 +499,8 @@ const map = new maplibregl.Map({ container: 'map', interactive: false, attributi
 map.setPadding({ bottom: EXTRA, top: 0, left: 0, right: 0 });
 let mapReady = false; map.once('load', () => { mapReady = true; });
 let mapShift = 0;
-$('app').addEventListener('scroll', () => { mapShift = $('app').scrollTop * .35; $('map').style.transform = `translateY(${-Math.min(mapShift, EXTRA)}px)`; }, { passive: true });
+let parallax = true;
+$('app').addEventListener('scroll', () => { mapShift = parallax ? $('app').scrollTop * .35 : 0; $('map').style.transform = `translateY(${-Math.min(mapShift, EXTRA)}px)`; }, { passive: true });
 
 // =============== INTRO: EARTH FROM SPACE ===============
 const canvas = $('globe');
@@ -565,7 +574,7 @@ function preloadPath(p) {
 }
 
 // =============== INTRO FLOW ===============
-let best = null, used = null, flying = false, settled = false, introStart = performance.now();
+let forcedLoc = null, best = null, used = null, flying = false, settled = false, introStart = performance.now();
 const zoomFor = () => 15.5;
 let skipped = false;
 const panTo = p => { if (Math.abs(p.lat - map.getCenter().lat) + Math.abs(p.lng - map.getCenter().lng) > .0003) map.easeTo({ center: [p.lng, p.lat], duration: 1200 }); };
@@ -591,7 +600,7 @@ function settle() {
   if (settled) return; settled = true; flying = false;
   mapNight(false); document.body.classList.add('ready');
   if (best && best !== used) panTo(best);
-  setTimeout(saveArea, 2000);
+  setTimeout(() => document.dispatchEvent(new CustomEvent('slice:loc', { detail: forcedLoc || best || used })), 2500);
 }
 function skip() {
   if (settled || skipped) return; skipped = true; const p = best || saved || DEFAULT; used = p; anim = null; flying = true;
@@ -602,11 +611,11 @@ function skip() {
 // triple tap anywhere to skip the intro
 let taps = [];
 addEventListener('pointerdown', () => { if (settled) return; const n = performance.now(); taps = taps.filter(t => n - t < 700); taps.push(n); if (taps.length >= 3) { taps = []; skip(); } });
-$('replay').addEventListener('click', () => {
+function replay() {
   document.body.classList.remove('menu', 'ready', 'mapphase'); settled = false; skipped = false; flying = true; drops = []; bolt = null; tx.clearRect(0, 0, W, H); anim = null; globeLive = true; introStart = performance.now();
   U.sun.value = sunDir(new Date()); camDist = FAR; camLat = 18; camLng = (best || DEFAULT).lng + 55; atmo.uniforms.fade.value = 1; $('app').scrollTop = 0;
   used = best || DEFAULT; setTimeout(() => zoomTo(used, handoff), 1200);
-});
+}
 
 // =============== LOCATION ===============
 const fromPos = (p, src) => ({ lng: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy, src });
@@ -615,6 +624,7 @@ function accept(p) {
   const first = !best; best = p; preloadPath(p);
   if (p.src === 'phone' || p.src === 'GPS') try { localStorage.setItem('slice.lastLoc2', JSON.stringify({ lng: p.lng, lat: p.lat, acc: 20000, src: 'last time' })); } catch (e) {}
   if (first || Math.abs(p.lat - (used || p).lat) + Math.abs(p.lng - (used || p).lng) > .05) { loadWeather(p); loadPlace(p); }
+  if (forcedLoc) return;
   if (settled || skipped) { if (settled) panTo(p); } else if (flying && anim) goal = p; else tryFly();
 }
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
@@ -629,18 +639,6 @@ function quick() { return new Promise(res => { if (!navigator.geolocation) retur
   setInterval(() => best && loadWeather(best), 15 * 60 * 1000);
 })();
 
-// save the map images around you so the zoom is sharp next time
-const tileXY = (lng, lat, z) => { const n = 2 ** z, r = lat * D2R; return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)]; };
-async function saveArea() {
-  if (!navigator.serviceWorker || !navigator.serviceWorker.controller || !best) return;
-  const key = best.lat.toFixed(1) + ',' + best.lng.toFixed(1); let done = {}; try { done = JSON.parse(localStorage.getItem('slice.areas') || '{}'); } catch (e) {}
-  if (done[key] && Date.now() - done[key] < 30 * 864e5) return;
-  const urls = []; for (let z = 3; z <= 17; z++) { const [cx, cy] = tileXY(best.lng, best.lat, z), n = 2 ** z; for (let dx = -2; dx <= 2; dx++) for (let dy = -3; dy <= 4; dy++) { const x = (cx + dx + n) % n, y = cy + dy; if (y < 0 || y >= n) continue;
-    urls.push(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`); if (z <= 13) urls.push(`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`); } }
-  const worker = async () => { while (urls.length) { try { await fetch(urls.pop(), { mode: 'cors' }); } catch (e) {} } }; await Promise.all([worker(), worker(), worker()]);
-  done[key] = Date.now(); try { localStorage.setItem('slice.areas', JSON.stringify(done)); } catch (e) {}
-}
-
 // =============== MENU: pull tab on the right edge ===============
 const open = on => document.body.classList.toggle('menu', on);
 $('tab').addEventListener('click', () => open(true)); $('scrim').addEventListener('click', () => open(false));
@@ -648,6 +646,14 @@ let sx0 = null, sy0 = 0;
 addEventListener('touchstart', e => { const t = e.touches[0]; sx0 = (t.clientX > innerWidth - 30 || document.body.classList.contains('menu')) ? t.clientX : null; sy0 = t.clientY; }, { passive: true });
 addEventListener('touchend', e => { if (sx0 === null || !settled) return; const t = e.changedTouches[0], dx = t.clientX - sx0;
   if (Math.abs(t.clientY - sy0) < 80) { if (dx < -40 && !document.body.classList.contains('menu')) open(true); else if (dx > 40) open(false); } sx0 = null; }, { passive: true });
+
+// =============== API for the app shell (js/app.js) ===============
+function forceLoc(p) {
+  forcedLoc = p; const q = p || best || DEFAULT;
+  if (settled) map.jumpTo({ center: [q.lng, q.lat], zoom: zoomFor() });
+  loadWeather(q); loadPlace(q);
+}
+window.slice = { setForced, replay, forceLoc, best: () => forcedLoc || best || saved || DEFAULT, live: () => live, setParallax: on => { parallax = on; $('app').dispatchEvent(new Event('scroll')); } };
 
 // =============== GO ===============
 addEventListener('resize', () => { resize3(); sizeFx(); });
