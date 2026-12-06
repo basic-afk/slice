@@ -3,7 +3,8 @@
  * Adds three things to your existing script, without breaking the Revolut Shortcut:
  *   1. GET  ?action=revolut&token=…   → your transactions as JSON (Money tab, balance, weekly budget)
  *   2. GET  ?action=ics&token=…&url=… → fetches a calendar link for Slice (iPhone / KU Leuven calendars block browsers)
- *   3. POST {kind:"slice-sync"}        → saves your NON-private notes to a sheet tab "Slice notes" + a Drive file
+ *   3. GET  ?action=cordel&token=…    → days you finished a Cordel lesson (Cordel leaves "cordel-done-…" files in Drive)
+ *   4. POST {kind:"slice-sync"}        → saves your NON-private notes to a sheet tab "Slice notes" + a Drive file
  *                                        "slice-notes.json" (folder "Slice") so Claude can read them.
  * SETUP (needs a computer, see Slice notes):
  *   a) Rename your current function doPost(e) to handleRevolut_(e)  (keep its code as it is).
@@ -27,6 +28,12 @@ function doGet(e) {
       store: r[col('store')], amount: Number(r[col('amount')]), balance: r[col('balance')] === '' ? '' : Number(r[col('balance')]), place: r[col('place')] || ''
     }));
     return json_({ rows: rows.reverse().slice(0, 500) });
+  }
+  if (p.action === 'cordel') {
+    const since = new Date(Date.now() - 60 * 864e5), out = {};
+    const it = DriveApp.searchFiles("title contains 'cordel-done-' and trashed = false and modifiedDate > '" + since.toISOString() + "'");
+    while (it.hasNext()) { const m = it.next().getName().match(/cordel-done-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})/); if (m && (!out[m[1]] || out[m[1]] > m[2] + ':' + m[3])) out[m[1]] = m[2] + ':' + m[3]; }
+    return json_({ days: out });   // { "2026-12-06": "21:14", ... } first lesson time per day
   }
   if (p.action === 'ics' && /^https:\/\//.test(p.url || '')) {
     const txt = UrlFetchApp.fetch(p.url, { muteHttpExceptions: true }).getContentText();

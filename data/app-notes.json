@@ -1,11 +1,12 @@
 {
-  "rev": 9,
+  "rev": 10,
   "updated": "2026-12-04",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 11)",
+      "title": "To test (builds 6 to 12)",
       "items": [
+        "Cordel ticks itself after a lesson (after the Apps Script update)",
         "Money: bigger graph, swipe for earlier weeks, tap a day to open it",
         "Money: history days open and close, Open all, Show older",
         "Calories: + is centred, adding food works (sheet no longer hidden)",
@@ -56,13 +57,13 @@
       "key": "not-finished",
       "title": "Not finished / needs more work",
       "items": [
+        "Apps Script update now also does Cordel auto-tick: paste the new Code.gs and deploy a new version (computer)",
         "Apps Script update (Code.gs) for live Money data, auto-sync of notes and calendar links",
         "Claude API key for photo calorie estimates (Settings → Connections)",
         "Spotify: make an app on developer.spotify.com, paste the Client ID, tap Connect",
         "iPhone calendar link (Public Calendar) — needs the Apps Script helper to load",
         "KU Leuven timetable link from KU Loket → Agenda Sync",
         "Toledo deadlines: no direct feed found yet",
-        "Cordel link: add it in Settings → Features",
         "Google Drive / Docs files inside Slice (needs Google Cloud setup)",
         "KU Leuven mail inside Slice (needs a Microsoft app, likely blocked by KU Leuven)",
         "Design mockups not updated this run",

@@ -4,7 +4,7 @@ import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 
-export const BUILD = 11;
+export const BUILD = 12;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -72,6 +72,16 @@ async function refreshMoney() {
     save(); return true;
   } catch (e) { console.warn('money', e); return false; }
 }
+// Cordel ticks itself: Cordel leaves a "cordel-done-…" file in Google Drive, the Apps Script lists those days
+async function refreshCordel() {
+  const s = S.settings.sync; if (!s.url) return false;
+  try {
+    const j = await (await fetch(s.url + (s.url.includes('?') ? '&' : '?') + 'action=cordel&token=' + encodeURIComponent(s.token || ''))).json();
+    if (!j.days) return false; let changed = false;
+    for (const [k, time] of Object.entries(j.days)) { const d = (S.sessions[k] = S.sessions[k] || {}); if (!d.cordel && !d.cordelOff) { d.cordel = true; d.cordelAt = time; d.cordelAuto = true; changed = true; } }
+    if (changed) save(); return changed;
+  } catch (e) { return false; }
+}
 const balanceOf = rows => { const x = rows.find(r => r.balance != null && !isNaN(r.balance)); return x ? x.balance : null; };
 function weekStart(d = new Date()) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
 function weekSpend(rows) { const ws = weekStart().getTime(), days = Array(7).fill(0); rows.forEach(r => { if (r.t >= ws && r.t < ws + 7 * 864e5 && r.amount > 0) days[Math.floor((r.t - ws) / 864e5)] += r.amount; }); return days; }
@@ -126,7 +136,7 @@ function renderHome() {
   // today so far
   const k = dayKey(), ev = [];
   if (sg.done) ev.push({ t: '', h: 'Singing done', s: 'Strum & Sing · ' + sg.min + ' min', tick: 1 });
-  if (cord) ev.push({ t: sess().cordelAt || '', h: 'Cordel session done', s: 'Cordel', tick: 1 });
+  if (cord) ev.push({ t: sess().cordelAt || '', h: 'Cordel session done', s: sess().cordelAuto ? 'Cordel · ticked by itself' : 'Cordel', tick: 1 });
   F.list.forEach(f => ev.push({ t: hm(new Date(f.t)), h: (f.name || 'Food') + ' · ' + Math.round(f.kcal) + ' kcal', s: 'Calories', go: 'calories' }));
   m.rows.filter(r => dayKey(new Date(r.t)) === k && r.amount > 0).forEach(r => ev.push({ t: hm(new Date(r.t)), h: 'Spent ' + eur(r.amount) + ' at ' + r.store, s: 'Revolut' + (m.sample ? ' (sample)' : ''), go: 'money' }));
   S.todos.filter(t => t.done && t.doneAt && dayKey(new Date(t.doneAt)) === k).forEach(t => ev.push({ t: hm(new Date(t.doneAt)), h: t.text, s: 'To-do done', tick: 1, go: 'todo' }));
@@ -162,7 +172,7 @@ function layoutHome() {
   const wrap = document.querySelector('#app .wrap'), H = S.settings.home;
   for (const id of H.order) { const el = wrap.querySelector(`[data-tile="${id}"]`); if (el) { wrap.insertBefore(el, $('buildLbl')); el.hidden = H.hidden.includes(id) || (id === 'music' && !SP.now); } }
 }
-$('cordTick').addEventListener('click', e => { e.stopPropagation(); const s = sess(); s.cordel = !s.cordel; s.cordelAt = s.cordel ? hm(new Date()) : ''; save(); renderHome(); });
+$('cordTick').addEventListener('click', e => { e.stopPropagation(); const s = sess(); s.cordel = !s.cordel; s.cordelAt = s.cordel ? hm(new Date()) : ''; s.cordelOff = !s.cordel; s.cordelAuto = false; save(); renderHome(); });
 $('cordRow').addEventListener('click', e => { if (e.target.closest('#cordTick')) return; const u = S.settings.cordelUrl; if (u) location.href = u; else { toast('Add the Cordel link in Settings → Features'); } });
 
 // ================= MONEY =================
@@ -556,9 +566,9 @@ const SP = {
   onChange(() => { if (!document.body.classList.contains('panel')) renderHome(); });
   document.addEventListener('slice:loc', e => { if (!DEBUG.loc) Tiles.visit(e.detail).catch(() => {}); });
   document.addEventListener('slice:place', e => Tiles.nameHere(e.detail));
-  refreshMoney().then(ok => ok && renderHome()); refreshFeeds().then(n => n && renderHome());
+  refreshMoney().then(ok => ok && renderHome()); refreshCordel().then(ok => ok && renderHome()); setInterval(() => refreshCordel().then(ok => ok && renderHome()), 5 * 60000); refreshFeeds().then(n => n && renderHome());
   SP.poll(); setInterval(SP.poll, 30000);
   setInterval(() => { if (!document.body.classList.contains('panel')) renderHome(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshMoney().then(ok => ok && renderHome()); SP.poll(); } });
-  window.sliceApp = { go, S, BUILD, classify, parseWhen, parseICS };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshMoney().then(ok => ok && renderHome()); refreshCordel().then(ok => ok && renderHome()); SP.poll(); } });
+  window.sliceApp = { go, S, BUILD, classify, parseWhen, parseICS, save, refreshCordel, renderHome };
 })();
