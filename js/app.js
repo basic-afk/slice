@@ -4,7 +4,7 @@ import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 
-export const BUILD = 12;
+export const BUILD = 13;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -37,7 +37,7 @@ const panel = document.createElement('section');
 panel.id = 'panel'; panel.setAttribute('aria-live', 'polite');
 panel.innerHTML = '<header class="p-head"><button class="p-back" type="button" aria-label="Back to home">‹</button><div><small id="pNum"></small><h1 id="pTitle"></h1></div><span id="pAct"></span></header><div class="p-body" id="pBody"></div>';
 document.body.appendChild(panel);
-panel.querySelector('.p-back').onclick = () => go(location.hash.startsWith('#/settings/') ? 'settings' : 'home');
+panel.querySelector('.p-back').onclick = () => go(location.hash.startsWith('#/settings/') ? 'settings' : location.hash.startsWith('#/money/') ? 'money' : 'home');
 
 export function go(id) { const h = id === 'home' ? '' : '#/' + id; if (location.hash !== h) { history.pushState(null, '', h || location.pathname); } route(); document.body.classList.remove('menu'); }
 function route() {
@@ -46,7 +46,7 @@ function route() {
   const s = SECTIONS.find(x => x.id === id) || SECTIONS[0];
   document.body.classList.toggle('panel', s.id !== 'home');
   if (s.id === 'home') { renderHome(); return; }
-  $('pNum').textContent = String(SECTIONS.indexOf(s) + 1).padStart(2, '0'); $('pTitle').textContent = sub ? SETTINGS_CATS.find(c => c.id === sub)?.name || s.name : s.name; $('pAct').innerHTML = '';
+  $('pNum').textContent = String(SECTIONS.indexOf(s) + 1).padStart(2, '0'); $('pTitle').textContent = sub === 'history' ? 'History' : sub ? SETTINGS_CATS.find(c => c.id === sub)?.name || s.name : s.name; $('pAct').innerHTML = '';
   panel.dataset.section = s.id; panel.classList.toggle('notes-light', s.id === 'notes' && S.settings.notes.light);
   RENDER[s.id]($('pBody'), sub); $('pBody').scrollTop = 0;
 }
@@ -177,48 +177,84 @@ $('cordRow').addEventListener('click', e => { if (e.target.closest('#cordTick'))
 
 // ================= MONEY =================
 const RENDER = {};
-RENDER.money = async (el) => {
-  let shown = 10;                                   // days of history shown before "Show older"
-  const openDays = new Set([dayKey()]);
+// spending categories from the store name (simple keywords; "Other" when unsure)
+const CATS = [
+  { k: 'groceries', n: 'Groceries', ic: 'cart', c: '#3DBE7A', re: /spar|delhaize|colruyt|aldi|lidl|albert heijn|\bah\b|carrefour|okay|intermarch|jumbo|proxy|supermar/i },
+  { k: 'transport', n: 'Transport', ic: 'train', c: '#3B82F6', re: /nmbs|sncb|de lijn|ns\b|uber|bolt|velo|blue-bike|bluebike|tier|lime|shell|esso|total|q8|parking|trein|bus/i },
+  { k: 'food', n: 'Food & drink', ic: 'cup', c: '#E8590C', re: /alma|caf[eé]|coffee|starbucks|mcdonald|burger|pizza|domino|kebab|frit|bakker|boulang|resto|restaurant|bar\b|pub|deliveroo|takeaway|uber eats/i },
+  { k: 'subs', n: 'Subscriptions', ic: 'repeat', c: '#A06CFF', re: /spotify|netflix|apple|icloud|google|disney|youtube|prime|claude|anthropic|openai|adobe|microsoft|proximus|telenet|orange|base\b/i },
+  { k: 'shopping', n: 'Shopping', ic: 'bag', c: '#F2A93B', re: /bol\.com|amazon|zara|h&m|primark|action|kruidvat|hema|ikea|decathlon|mediamarkt|coolblue|fnac|zalando/i },
+  { k: 'health', n: 'Health', ic: 'heart', c: '#EF4444', re: /apotheek|pharma|apothic|dokter|doctor|tandarts|gym|basic-fit|fitness/i }
+];
+const OTHER = { k: 'other', n: 'Other', ic: 'dot', c: '#9CA3AF' };
+const catOf = store => CATS.find(c => c.re.test(store || '')) || OTHER;
+const catIcon = (c, size = 40) => `<span class="cat-ic" style="--cc:${c.c};width:${size}px;height:${size}px">${icon(c.ic, Math.round(size * .5))}</span>`;
+const dayName = k => { const t = dayKey(), y = new Date(); y.setDate(y.getDate() - 1); return k === t ? 'Today' : k === dayKey(y) ? 'Yesterday' : new Date(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }); };
+
+let moneyView = 'days';
+RENDER.money = async (el, sub) => {
   const draw = () => {
     const m = money(), bal = balanceOf(m.rows), w = weekSpend(m.rows), tot = w.reduce((a, b) => a + b, 0), B = S.settings.money.weekly, left = B - tot, daily = B / 7;
-    const byDay = {}; m.rows.forEach(r => { const k = dayKey(new Date(r.t)); (byDay[k] = byDay[k] || []).push(r); });
-    const spentOn = k => (byDay[k] || []).reduce((a, r) => a + Math.max(0, r.amount), 0);
-    // graph: 8 weeks, Monday to Sunday, scrolls sideways, opens on this week
-    const ws = weekStart(), todayK = dayKey(), weeks = [];
-    for (let i = 7; i >= 0; i--) { const s0 = new Date(ws); s0.setDate(s0.getDate() - i * 7); const days = [];
-      for (let d = 0; d < 7; d++) { const x = new Date(s0); x.setDate(x.getDate() + d); const k = dayKey(x); days.push({ k, d: x, v: spentOn(k) }); }
-      weeks.push({ s0, days, sum: days.reduce((a, x) => a + x.v, 0) }); }
-    const max = Math.max(daily * 1.25, ...weeks.flatMap(x => x.days.map(d => d.v))), H = 150, px = v => Math.max(3, Math.round(v / max * H));
-    const fmt = v => v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(0) : v.toFixed(1);
-    const chart = weeks.map((wk, i) => `<div class="mweek"><div class="mwk"><b>${i === weeks.length - 1 ? 'This week' : 'Week of ' + wk.s0.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b><span>${eur(wk.sum)}${wk.sum > B ? ' · over' : ''}</span></div>
-      <div class="mbars" style="--h:${H}px"><span class="mline" style="bottom:${px(daily) + 36}px"></span>
-      ${wk.days.map(x => { const fut = x.k > todayK, over = x.v > daily; return `<button class="mcol${x.k === todayK ? ' today' : ''}${fut ? ' fut' : ''}" data-day="${x.k}" aria-label="${x.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}: ${eur(x.v)}">
-        <span class="mv">${x.v ? fmt(x.v) : ''}</span><i class="${over ? 'over' : ''}" style="height:${fut ? 3 : px(x.v)}px"></i><span class="md"><b>${'MTWTFSS'[(x.d.getDay() + 6) % 7]}</b>${x.d.getDate()}</span></button>`; }).join('')}</div></div>`).join('');
-    const keys = Object.keys(byDay).sort().reverse();
-    el.innerHTML = `
-      ${m.sample ? `<div class="glass warn"><b>Sample data.</b> Connect the "Slice – Revolut" sheet: Settings → Connections (needs the Apps Script step on a computer, see the Slice notes).</div>` : ''}
-      <div class="glass card"><span class="lbl">Balance</span><span class="huge">${bal != null ? eur(bal) : '–'}</span><span class="sub">${m.fetched ? 'Updated ' + new Date(m.fetched).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}</span></div>
-      <div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">This week <span>${eur(tot)} / ${eur(B, 0)}</span></span>
-        <div class="meter"><i style="width:${Math.min(100, tot / B * 100)}%;${tot > B ? 'background:#ef4444' : ''}"></i></div>
-        <p class="big2">${left >= 0 ? eur(left) + ' left' : eur(-left) + ' over budget'}</p>
-        <div class="mkey"><span><i class="k1"></i>Spent</span><span><i class="k2"></i>Over daily budget</span><span><i class="k3"></i>Daily budget ${eur(daily)}</span></div>
-        <div class="mchart" id="mChart">${chart}</div>
-        <p class="sub" style="margin:6px 0 0">Swipe sideways for earlier weeks · tap a day to see what you bought</p></div>
-      <div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">Spending history <button class="plain mini-btn" id="mAll">${openDays.size > 1 ? 'Close all' : 'Open all'}</button></span>
-        ${keys.slice(0, shown).map(k => { const rs = byDay[k]; return `<details class="tx-g" data-k="${k}"${openDays.has(k) ? ' open' : ''}><summary class="tx-day"><span>${k === todayK ? 'Today' : new Date(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</span><span>${eur(spentOn(k))} · ${rs.length} ${rs.length === 1 ? 'item' : 'items'}</span></summary>
-          ${rs.map(r => `<div class="tx"><span><b>${esc(r.store)}</b><small>${hm(new Date(r.t))}${r.place ? ' · ' + esc(r.place) : ''}</small></span><span class="amt">${r.amount < 0 ? '+' + eur(-r.amount) : '−' + eur(r.amount)}</span></div>`).join('')}</details>`; }).join('') || '<p class="sub">No spending yet.</p>'}
-        ${keys.length > shown ? `<button class="plain" id="mMore" style="margin-top:10px">Show older days (${keys.length - shown} more)</button>` : ''}
-      </div>`;
-    const c = $('mChart'); c.scrollLeft = c.scrollWidth;
-    el.querySelectorAll('details.tx-g').forEach(d => d.addEventListener('toggle', () => { d.open ? openDays.add(d.dataset.k) : openDays.delete(d.dataset.k); $('mAll').textContent = openDays.size > 1 ? 'Close all' : 'Open all'; }));
-    el.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { const k = b.dataset.day, i = keys.indexOf(k); if (i < 0) return toast('Nothing spent that day');
-      if (i >= shown) shown = i + 1; openDays.add(k); const sl = c.scrollLeft; draw(); $('mChart').scrollLeft = sl; el.querySelector(`details[data-k="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
-    $('mAll').onclick = () => { if (openDays.size > 1) { openDays.clear(); } else keys.slice(0, shown).forEach(k => openDays.add(k)); const sl = c.scrollLeft; draw(); $('mChart').scrollLeft = sl; };
-    const more = $('mMore'); if (more) more.onclick = () => { shown += 14; const sl = c.scrollLeft; draw(); $('mChart').scrollLeft = sl; };
+    const rows = m.rows.map((r, i) => ({ ...r, i })).sort((a, b) => b.t - a.t);
+    // week money left after each item (like the budget app): budget minus everything spent that week up to and including it
+    const cum = {}; [...rows].reverse().forEach(r => { const wk = dayKey(weekStart(new Date(r.t))); cum[wk] = (cum[wk] || 0) + Math.max(0, r.amount); r.weekLeft = B - cum[wk]; });
+    const row = r => { const c = catOf(r.store); return `<button class="txr" data-tx="${r.i}">${catIcon(c)}<span class="txr-m"><b>${esc(r.store)}</b><small>${hm(new Date(r.t))} · ${c.n}</small></span><span class="txr-a"><b>${r.amount < 0 ? '+' + eur(-r.amount) : '−' + eur(r.amount)}</b><small class="${r.weekLeft < 0 ? 'neg' : ''}">${r.weekLeft < 0 ? eur(-r.weekLeft) + ' over' : eur(r.weekLeft) + ' left'}</small></span></button>`; };
+    const byDay = (list) => { const out = []; let last = ''; list.forEach(r => { const k = dayKey(new Date(r.t)); if (k !== last) { out.push(`<div class="txh">${dayName(k)}</div>`); last = k; } out.push(row(r)); }); return out.join(''); };
+
+    if (sub === 'history') {                          // the whole history, behind the button
+      el.innerHTML = `<div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">All spending <span>${rows.length} items</span></span>${byDay(rows) || '<p class="sub">No spending yet.</p>'}</div><div id="mSheet"></div>`;
+    } else {
+      // graph data: days (8 weeks, a page per week) or weeks (16 weeks in one strip)
+      const ws = weekStart(), todayK = dayKey(), spentOn = {}; rows.forEach(r => { const k = dayKey(new Date(r.t)); spentOn[k] = (spentOn[k] || 0) + Math.max(0, r.amount); });
+      let chart = '';
+      if (moneyView === 'days') {
+        const weeks = []; for (let i = 7; i >= 0; i--) { const s0 = new Date(ws); s0.setDate(s0.getDate() - i * 7); weeks.push({ s0, days: [...Array(7)].map((_, d) => { const x = new Date(s0); x.setDate(x.getDate() + d); const k = dayKey(x); return { k, d: x, v: spentOn[k] || 0 }; }) }); }
+        const max = Math.max(daily * 1.25, ...weeks.flatMap(x => x.days.map(d => d.v))), H = 150, px = v => Math.max(3, Math.round(v / max * H));
+        chart = weeks.map((wk, i) => { const sum = wk.days.reduce((a, x) => a + x.v, 0); return `<div class="mweek"><div class="mwk"><b>${i === weeks.length - 1 ? 'This week' : 'Week of ' + wk.s0.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b><span>${eur(sum)} of ${eur(B, 0)}</span></div>
+          <div class="mbars" style="--h:${H}px"><span class="mline" style="bottom:${px(daily) + 36}px"></span>
+          ${wk.days.map(x => { const fut = x.k > todayK; return `<button class="mcol${x.k === todayK ? ' today' : ''}${fut ? ' fut' : ''}" data-sel="${x.k}" data-v="${x.v}" data-lab="${x.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}"><span class="mv">${eur(x.v)}</span><i class="${x.v > daily ? 'over' : ''}" style="height:${fut ? 3 : px(x.v)}px"></i><span class="md"><b>${'MTWTFSS'[(x.d.getDay() + 6) % 7]}</b>${x.d.getDate()}</span></button>`; }).join('')}</div></div>`; }).join('');
+      } else {
+        const wks = []; for (let i = 15; i >= 0; i--) { const s0 = new Date(ws); s0.setDate(s0.getDate() - i * 7); let v = 0; for (let d = 0; d < 7; d++) { const x = new Date(s0); x.setDate(x.getDate() + d); v += spentOn[dayKey(x)] || 0; } wks.push({ s0, v, k: dayKey(s0) }); }
+        const max = Math.max(B * 1.2, ...wks.map(x => x.v)), H = 150, px = v => Math.max(3, Math.round(v / max * H));
+        chart = `<div class="mweek wide"><div class="mbars" style="--h:${H}px"><span class="mline" style="bottom:${px(B) + 36}px"></span>
+          ${wks.map((x, i) => `<button class="mcol${i === wks.length - 1 ? ' today' : ''}" data-sel="w${x.k}" data-v="${x.v}" data-lab="${i === wks.length - 1 ? 'This week' : 'Week of ' + x.s0.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}"><span class="mv">${eur(x.v)}</span><i class="${x.v > B ? 'over' : ''}" style="height:${px(x.v)}px"></i><span class="md"><b>${x.s0.getDate()}</b>${x.s0.toLocaleDateString('en-GB', { month: 'short' })}</span></button>`).join('')}</div></div>`;
+      }
+      el.innerHTML = `
+        ${m.sample ? `<div class="glass warn"><b>Sample data.</b> Connect the "Slice – Revolut" sheet: Settings → Connections (needs the Apps Script step on a computer, see the Slice notes).</div>` : ''}
+        <div class="glass card"><span class="lbl">Balance</span><span class="huge">${bal != null ? eur(bal) : '–'}</span><span class="sub">${m.fetched ? 'Updated ' + new Date(m.fetched).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'Revolut'}</span></div>
+        <div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">This week <span>${eur(tot)} / ${eur(B, 0)}</span></span>
+          <div class="meter"><i style="width:${Math.min(100, tot / B * 100)}%;${tot > B ? 'background:#ef4444' : ''}"></i></div>
+          <p class="big2">${left >= 0 ? eur(left) + ' left' : eur(-left) + ' over budget'}</p>
+          <div class="mseg" role="tablist"><button data-mv="days" aria-pressed="${moneyView === 'days'}">Days</button><button data-mv="weeks" aria-pressed="${moneyView === 'weeks'}">Weeks</button></div>
+          ${moneyView === 'weeks' ? `<div class="mwk"><b>Last 16 weeks</b><span>budget ${eur(B, 0)} a week</span></div>` : ''}<div class="mchart" id="mChart">${chart}</div>
+          <p class="mpick" id="mPick">Tap a bar to see the amount</p></div>
+        <div class="glass card"><span class="lbl">Recent spending</span>${byDay(rows.slice(0, 8)) || '<p class="sub">No spending yet.</p>'}
+          ${rows.length ? `<button class="go wide" data-go="money/history">See all history (${rows.length})</button>` : ''}</div>
+        <div id="mSheet"></div>`;
+      const c = $('mChart'); c.scrollLeft = c.scrollWidth;
+      el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { moneyView = b.dataset.mv; draw(); });
+      el.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { const on = !b.classList.contains('sel'); el.querySelectorAll('.mcol.sel').forEach(x => x.classList.remove('sel')); b.classList.toggle('sel', on);
+        $('mPick').innerHTML = on ? `<b>${esc(b.dataset.lab)}</b> · ${eur(+b.dataset.v)} spent` : 'Tap a bar to see the amount'; });
+    }
+    // tap an item → more information
+    el.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => {
+      const r = rows.find(x => x.i === +b.dataset.tx), c = catOf(r.store), d = new Date(r.t), mStart = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+      const same = rows.filter(x => x.store === r.store && x.t >= mStart && x.amount > 0), sameSum = same.reduce((a, x) => a + x.amount, 0);
+      $('mSheet').innerHTML = `<div class="sheet-bg"></div><div class="sheet glass txd"><button class="txd-x" aria-label="Close">${icon('close', 22)}</button>
+        <div class="txd-top">${catIcon(c, 56)}<div><h2>${esc(r.store)}</h2><span class="sub">${c.n}</span></div></div>
+        <span class="huge">${r.amount < 0 ? '+' + eur(-r.amount) : '−' + eur(r.amount)}</span>
+        <div class="txd-rows">
+          <div><span>When</span><b>${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · ${hm(d)}</b></div>
+          ${r.place ? `<div><span>Where</span><b>${esc(r.place)}</b></div>` : ''}
+          <div><span>Week left after this</span><b class="${r.weekLeft < 0 ? 'neg' : ''}">${r.weekLeft < 0 ? eur(-r.weekLeft) + ' over' : eur(r.weekLeft)}</b></div>
+          ${r.balance != null && !isNaN(r.balance) ? `<div><span>Revolut balance after</span><b>${eur(r.balance)}</b></div>` : ''}
+          <div><span>${esc(r.store)} this month</span><b>${eur(sameSum)} · ${same.length} ${same.length === 1 ? 'time' : 'times'}</b></div>
+        </div></div>`;
+      const close = () => $('mSheet').innerHTML = ''; $('mSheet').querySelector('.sheet-bg').onclick = close; $('mSheet').querySelector('.txd-x').onclick = close;
+    });
   };
-  draw(); $('pAct').innerHTML = '<button class="plain" id="mRef">Refresh</button>';
-  $('mRef').onclick = async () => { toast((await refreshMoney()) ? 'Updated' : 'Could not reach the sheet'); draw(); };
+  draw();
+  if (sub !== 'history') { $('pAct').innerHTML = '<button class="plain" id="mRef">Refresh</button>'; $('mRef').onclick = async () => { toast((await refreshMoney()) ? 'Updated' : 'Could not reach the sheet'); draw(); }; }
   if (await refreshMoney() && panel.dataset.section === 'money') draw();
 };
 

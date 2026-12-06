@@ -304,3 +304,29 @@ body.guard #app,body.guard #tab,body.guard #drawer{pointer-events:none}
 .sheet.glass{position:fixed!important;z-index:31!important;left:50%;bottom:0;top:auto}
 .sheet-bg{z-index:30!important}
 .fab{display:flex;align-items:center;justify-content:center;padding:0;line-height:0}
+
+/* build 13: money — numbers only on tap, days/weeks view, bank-style list, details sheet */
+.mcol .mv{visibility:hidden;position:relative;z-index:2;background:var(--card);color:var(--tint);padding:3px 7px;border-radius:8px;font-size:12px}
+.mcol.sel .mv{visibility:visible}
+.mcol.sel i{outline:2px solid var(--card);outline-offset:2px}
+.mweek.wide{flex:0 0 auto;min-width:100%}
+.mweek.wide .mbars{gap:8px}.mweek.wide .mcol{flex:0 0 40px}
+.mseg{display:flex;gap:6px;margin:4px 0 10px}
+.mseg button{all:unset;cursor:pointer;flex:1;text-align:center;padding:9px 0;border-radius:12px;font:700 14px 'Inter Tight',sans-serif;color:var(--cardsub);border:1px solid var(--edge)}
+.mseg button[aria-pressed=true]{background:var(--card);color:var(--tint);border-color:var(--card)}
+.mpick{margin:8px 0 0;font-size:15px;color:var(--cardsub);min-height:20px}.mpick b{color:var(--card)}
+.cat-ic{flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb,var(--cc) 22%,transparent);color:var(--cc)}
+.txh{font-size:13px;font-weight:700;color:var(--cardsub);padding:14px 0 6px}
+.txh:first-of-type{padding-top:4px}
+.txr{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border-top:1px solid var(--edge)}
+.txh+.txr{border-top:0}
+.txr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.txr-m b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txr-m small,.txr-a small{font-size:13px;color:var(--cardsub)}
+.txr-a{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}.txr-a b{font-size:16px}
+.neg{color:#ef4444!important}
+.go.wide{width:100%;margin-top:12px}
+.txd{gap:14px!important}
+.txd-x{all:unset;cursor:pointer;position:absolute;right:14px;top:14px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:20px;color:var(--card)}
+.txd-top{display:flex;align-items:center;gap:14px}.txd-top h2{margin:0}
+.txd-rows>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--edge);font-size:15px}
+.txd-rows span{color:var(--cardsub)}.txd-rows b{text-align:right}

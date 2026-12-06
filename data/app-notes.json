@@ -1,14 +1,14 @@
 {
-  "rev": 10,
+  "rev": 11,
   "updated": "2026-12-04",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 12)",
+      "title": "To test (builds 6 to 13)",
       "items": [
+        "Money graph: numbers only when you tap a bar; Days / Weeks switch",
+        "Money: recent spending like your bank app (category icon, week left after each), See all history button, tap an item for details",
         "Cordel ticks itself after a lesson (after the Apps Script update)",
-        "Money: bigger graph, swipe for earlier weeks, tap a day to open it",
-        "Money: history days open and close, Open all, Show older",
         "Calories: + is centred, adding food works (sheet no longer hidden)",
         "Skip intro with 3 taps: nothing gets pressed by accident afterwards",
         "Menu: just the names, no small text",
