@@ -4,7 +4,7 @@ import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 
-export const BUILD = 13;
+export const BUILD = 14;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -598,6 +598,8 @@ const SP = {
   await load();
   buildMenu(); applyLookSettings();
   await SP.finish();
+  { const q = new URLSearchParams(location.search);              // one-tap connect link: ?sync=<web app URL>&key=<secret word>
+    if (q.get('sync') && /^https:\/\/script\.google(usercontent)?\.com\//.test(q.get('sync'))) { S.settings.sync.url = q.get('sync'); S.settings.sync.token = q.get('key') || ''; save(); history.replaceState(null, '', location.pathname); setTimeout(() => toast('Connected to your Google Sheet'), 800); } }
   route();
   onChange(() => { if (!document.body.classList.contains('panel')) renderHome(); });
   document.addEventListener('slice:loc', e => { if (!DEBUG.loc) Tiles.visit(e.detail).catch(() => {}); });
