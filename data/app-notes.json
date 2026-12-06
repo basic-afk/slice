@@ -1,11 +1,15 @@
 {
-  "rev": 7,
+  "rev": 8,
   "updated": "2026-12-04",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 and 7)",
+      "title": "To test (builds 6 to 9)",
       "items": [
+        "Skip intro with 3 taps: nothing gets pressed by accident afterwards",
+        "Menu: just the names, no small text",
+        "Notes now holds Notes, To-do and Capture (switch at the top)",
+        "No white scrollbars on the computer",
         "Menu: all options readable again, bigger menu tab",
         "No emojis anywhere: simple line icons instead",
         "Sun look: warm light from the corner + slow soft rays (Settings → Debug → Sun)",

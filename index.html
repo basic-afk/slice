@@ -165,7 +165,7 @@ body.ready #app{opacity:1;transform:none}
     </div>
     <div class="glass card tap" id="musicTile" data-tile="music" hidden></div>
     <div class="minis" id="homeTiles" data-tile="shortcuts"></div>
-    <span class="note" id="buildLbl">Test build 8</span>
+    <span class="note" id="buildLbl">Test build 9</span>
   </div>
 </main>
 
@@ -598,12 +598,13 @@ function handoff() {
 }
 function settle() {
   if (settled) return; settled = true; flying = false;
-  mapNight(false); document.body.classList.add('ready');
+  mapNight(false); document.body.classList.add('ready', 'guard');
+  setTimeout(() => document.body.classList.remove('guard'), 1300);   // a short pause so skip-taps don't press anything
   if (best && best !== used) panTo(best);
   setTimeout(() => document.dispatchEvent(new CustomEvent('slice:loc', { detail: forcedLoc || best || used })), 2500);
 }
 function skip() {
-  if (settled || skipped) return; skipped = true; const p = best || saved || DEFAULT; used = p; anim = null; flying = true;
+  if (settled || skipped) return; skipped = true; document.body.classList.add('guard'); const p = best || saved || DEFAULT; used = p; anim = null; flying = true;
   // jump straight to your street, hold it on its own for half a second, then bring in the dashboard
   const show = () => { map.stop(); mapNight(false); map.jumpTo({ center: [p.lng, p.lat], zoom: zoomFor() }); document.body.classList.add('mapphase'); globeLive = false; setTimeout(settle, 500); };
   mapReady ? show() : map.once('load', show);

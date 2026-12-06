@@ -4,7 +4,7 @@ import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 
-export const BUILD = 8;
+export const BUILD = 9;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -16,9 +16,7 @@ const toast = msg => { document.querySelectorAll('.toast').forEach(x => x.remove
 const SECTIONS = [
   { id: 'home', name: 'Home', sub: 'Your day at a glance' },
   { id: 'calendar', name: 'Calendar', sub: 'Events, classes, deadlines' },
-  { id: 'todo', name: 'To-do', sub: 'Things to do' },
-  { id: 'notes', name: 'Notes', sub: 'Notes, lists, drawings' },
-  { id: 'capture', name: 'Capture', sub: 'Type or speak, Slice sorts it' },
+  { id: 'notes', name: 'Notes', sub: 'Notes, to-do, capture' },
   { id: 'money', name: 'Money', sub: 'Balance, budget, spending' },
   { id: 'calories', name: 'Calories', sub: 'Food, macros, photo estimates' },
   { id: 'weather', name: 'Weather', sub: 'Next hours and days' },
@@ -29,7 +27,7 @@ const SECTIONS = [
 
 function buildMenu() {
   const nav = $('drawer');
-  const item = (s, i) => `<button class="glass item" type="button" data-go="${s.id}"><small>${String(i + 1).padStart(2, '0')}</small><b>${s.name}</b><small>${s.sub}</small></button>`;
+  const item = (s, i) => `<button class="glass item" type="button" data-go="${s.id}"><small>${String(i + 1).padStart(2, '0')}</small><b>${s.name}</b></button>`;
   const top = SECTIONS.filter(s => !s.bottom), bottom = SECTIONS.filter(s => s.bottom);
   nav.innerHTML = `<div class="nav-scroll">${top.map(item).join('')}<div class="nav-gap"></div>${bottom.map((s, i) => item(s, top.length + i)).join('')}</div>`;
 }
@@ -43,7 +41,8 @@ panel.querySelector('.p-back').onclick = () => go(location.hash.startsWith('#/se
 
 export function go(id) { const h = id === 'home' ? '' : '#/' + id; if (location.hash !== h) { history.pushState(null, '', h || location.pathname); } route(); document.body.classList.remove('menu'); }
 function route() {
-  const [, id = 'home', sub] = (location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/) || []);
+  let [, id = 'home', sub] = (location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/) || []);
+  if (id === 'todo' || id === 'capture') { sub = id; id = 'notes'; }   // To-do and Capture now live inside Notes
   const s = SECTIONS.find(x => x.id === id) || SECTIONS[0];
   document.body.classList.toggle('panel', s.id !== 'home');
   if (s.id === 'home') { renderHome(); return; }
@@ -270,7 +269,12 @@ function foodFlow(box, done) {
 }
 
 // ================= NOTES =================
-RENDER.notes = el => renderNotes(el);
+RENDER.notes = (el, sub) => {
+  const tabs = [['notes', 'Notes'], ['notes/todo', 'To-do'], ['notes/capture', 'Capture']], on = sub ? 'notes/' + sub : 'notes';
+  el.innerHTML = `<nav class="seg" aria-label="Notes parts">${tabs.map(([g, n]) => `<button type="button" data-go="${g}" aria-pressed="${g === on}">${n}</button>`).join('')}</nav><div id="nBody"${sub ? ' class="n-pad"' : ''}></div>`;
+  const b = $('nBody');
+  if (sub === 'todo') RENDER.todo(b); else if (sub === 'capture') RENDER.capture(b); else renderNotes(b);
+};
 
 // ================= TO-DO =================
 RENDER.todo = (el) => {
