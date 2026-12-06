@@ -4,7 +4,7 @@ import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 
-export const BUILD = 9;
+export const BUILD = 10;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -168,21 +168,44 @@ $('cordRow').addEventListener('click', e => { if (e.target.closest('#cordTick'))
 // ================= MONEY =================
 const RENDER = {};
 RENDER.money = async (el) => {
+  let shown = 10;                                   // days of history shown before "Show older"
+  const openDays = new Set([dayKey()]);
   const draw = () => {
-    const m = money(), bal = balanceOf(m.rows), w = weekSpend(m.rows), tot = w.reduce((a, b) => a + b, 0), B = S.settings.money.weekly, left = B - tot;
-    const max = Math.max(B / 7, ...w), groups = {};
-    m.rows.forEach(r => { const k = dayKey(new Date(r.t)); (groups[k] = groups[k] || []).push(r); });
+    const m = money(), bal = balanceOf(m.rows), w = weekSpend(m.rows), tot = w.reduce((a, b) => a + b, 0), B = S.settings.money.weekly, left = B - tot, daily = B / 7;
+    const byDay = {}; m.rows.forEach(r => { const k = dayKey(new Date(r.t)); (byDay[k] = byDay[k] || []).push(r); });
+    const spentOn = k => (byDay[k] || []).reduce((a, r) => a + Math.max(0, r.amount), 0);
+    // graph: 8 weeks, Monday to Sunday, scrolls sideways, opens on this week
+    const ws = weekStart(), todayK = dayKey(), weeks = [];
+    for (let i = 7; i >= 0; i--) { const s0 = new Date(ws); s0.setDate(s0.getDate() - i * 7); const days = [];
+      for (let d = 0; d < 7; d++) { const x = new Date(s0); x.setDate(x.getDate() + d); const k = dayKey(x); days.push({ k, d: x, v: spentOn(k) }); }
+      weeks.push({ s0, days, sum: days.reduce((a, x) => a + x.v, 0) }); }
+    const max = Math.max(daily * 1.25, ...weeks.flatMap(x => x.days.map(d => d.v))), H = 150, px = v => Math.max(3, Math.round(v / max * H));
+    const fmt = v => v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(0) : v.toFixed(1);
+    const chart = weeks.map((wk, i) => `<div class="mweek"><div class="mwk"><b>${i === weeks.length - 1 ? 'This week' : 'Week of ' + wk.s0.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b><span>${eur(wk.sum)}${wk.sum > B ? ' · over' : ''}</span></div>
+      <div class="mbars" style="--h:${H}px"><span class="mline" style="bottom:${px(daily) + 36}px"></span>
+      ${wk.days.map(x => { const fut = x.k > todayK, over = x.v > daily; return `<button class="mcol${x.k === todayK ? ' today' : ''}${fut ? ' fut' : ''}" data-day="${x.k}" aria-label="${x.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}: ${eur(x.v)}">
+        <span class="mv">${x.v ? fmt(x.v) : ''}</span><i class="${over ? 'over' : ''}" style="height:${fut ? 3 : px(x.v)}px"></i><span class="md"><b>${'MTWTFSS'[(x.d.getDay() + 6) % 7]}</b>${x.d.getDate()}</span></button>`; }).join('')}</div></div>`).join('');
+    const keys = Object.keys(byDay).sort().reverse();
     el.innerHTML = `
       ${m.sample ? `<div class="glass warn"><b>Sample data.</b> Connect the "Slice – Revolut" sheet: Settings → Connections (needs the Apps Script step on a computer, see the Slice notes).</div>` : ''}
       <div class="glass card"><span class="lbl">Balance</span><span class="huge">${bal != null ? eur(bal) : '–'}</span><span class="sub">${m.fetched ? 'Updated ' + new Date(m.fetched).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}</span></div>
       <div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">This week <span>${eur(tot)} / ${eur(B, 0)}</span></span>
         <div class="meter"><i style="width:${Math.min(100, tot / B * 100)}%;${tot > B ? 'background:#ef4444' : ''}"></i></div>
         <p class="big2">${left >= 0 ? eur(left) + ' left' : eur(-left) + ' over budget'}</p>
-        <div class="bars tall" role="img" aria-label="Spent per day this week">${w.map((v, i) => `<div>${v ? (v < 10 ? v.toFixed(1) : Math.round(v)) : ''}<i style="height:${Math.max(4, v / max * 110)}px${i === (new Date().getDay() + 6) % 7 ? ';background:#E8590C;opacity:1' : ''}"></i>${'MTWTFSS'[i]}</div>`).join('')}<span class="budget-line" style="bottom:${B / 7 / max * 110 + 22}px" title="Daily budget"></span></div></div>
-      <div class="glass card"><span class="lbl">Spending history</span>
-        ${Object.entries(groups).slice(0, 30).map(([k, rs]) => `<div class="tx-day">${new Date(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}<span>${eur(rs.reduce((a, r) => a + Math.max(0, r.amount), 0))}</span></div>
-          ${rs.map(r => `<div class="tx"><span><b>${esc(r.store)}</b><small>${hm(new Date(r.t))}${r.place ? ' · ' + esc(r.place) : ''}</small></span><span class="amt">${r.amount < 0 ? '+' + eur(-r.amount) : '−' + eur(r.amount)}</span></div>`).join('')}`).join('') || '<p class="sub">No spending yet.</p>'}
+        <div class="mkey"><span><i class="k1"></i>Spent</span><span><i class="k2"></i>Over daily budget</span><span><i class="k3"></i>Daily budget ${eur(daily)}</span></div>
+        <div class="mchart" id="mChart">${chart}</div>
+        <p class="sub" style="margin:6px 0 0">Swipe sideways for earlier weeks · tap a day to see what you bought</p></div>
+      <div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">Spending history <button class="plain mini-btn" id="mAll">${openDays.size > 1 ? 'Close all' : 'Open all'}</button></span>
+        ${keys.slice(0, shown).map(k => { const rs = byDay[k]; return `<details class="tx-g" data-k="${k}"${openDays.has(k) ? ' open' : ''}><summary class="tx-day"><span>${k === todayK ? 'Today' : new Date(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</span><span>${eur(spentOn(k))} · ${rs.length} ${rs.length === 1 ? 'item' : 'items'}</span></summary>
+          ${rs.map(r => `<div class="tx"><span><b>${esc(r.store)}</b><small>${hm(new Date(r.t))}${r.place ? ' · ' + esc(r.place) : ''}</small></span><span class="amt">${r.amount < 0 ? '+' + eur(-r.amount) : '−' + eur(r.amount)}</span></div>`).join('')}</details>`; }).join('') || '<p class="sub">No spending yet.</p>'}
+        ${keys.length > shown ? `<button class="plain" id="mMore" style="margin-top:10px">Show older days (${keys.length - shown} more)</button>` : ''}
       </div>`;
+    const c = $('mChart'); c.scrollLeft = c.scrollWidth;
+    el.querySelectorAll('details.tx-g').forEach(d => d.addEventListener('toggle', () => { d.open ? openDays.add(d.dataset.k) : openDays.delete(d.dataset.k); $('mAll').textContent = openDays.size > 1 ? 'Close all' : 'Open all'; }));
+    el.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { const k = b.dataset.day, i = keys.indexOf(k); if (i < 0) return toast('Nothing spent that day');
+      if (i >= shown) shown = i + 1; openDays.add(k); const sl = c.scrollLeft; draw(); $('mChart').scrollLeft = sl; el.querySelector(`details[data-k="${k}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    $('mAll').onclick = () => { if (openDays.size > 1) { openDays.clear(); } else keys.slice(0, shown).forEach(k => openDays.add(k)); const sl = c.scrollLeft; draw(); $('mChart').scrollLeft = sl; };
+    const more = $('mMore'); if (more) more.onclick = () => { shown += 14; const sl = c.scrollLeft; draw(); $('mChart').scrollLeft = sl; };
   };
   draw(); $('pAct').innerHTML = '<button class="plain" id="mRef">Refresh</button>';
   $('mRef').onclick = async () => { toast((await refreshMoney()) ? 'Updated' : 'Could not reach the sheet'); draw(); };
