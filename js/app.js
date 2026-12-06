@@ -4,7 +4,7 @@ import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 
-export const BUILD = 10;
+export const BUILD = 11;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -224,7 +224,7 @@ RENDER.calories = (el) => {
     <div class="glass card"><span class="lbl">Eaten today</span>
       ${F.list.map(f => `<div class="tx">${f.thumb ? `<img class="thumb" src="${f.thumb}" alt="">` : ''}<span><b>${esc(f.name)}</b><small>${hm(new Date(f.t))} · P ${Math.round(f.p || 0)} · C ${Math.round(f.c || 0)} · F ${Math.round(f.f || 0)}</small></span><span class="amt">${Math.round(f.kcal)}</span>${f.id ? `<button class="n-x" data-del="${f.id}" aria-label="Remove">×</button>` : ''}</div>`).join('') || '<p class="sub">Nothing logged yet. Tap + to add a photo.</p>'}
     </div>
-    <button class="fab" id="calAdd" aria-label="Add food">+</button>
+    <button class="fab" id="calAdd" aria-label="Add food"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <div id="calFlow"></div>`;
   el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { S.food = S.food.filter(f => f.id !== b.dataset.del); save(); RENDER.calories(el); });
   $('calAdd').onclick = () => foodFlow($('calFlow'), () => RENDER.calories(el));

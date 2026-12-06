@@ -299,3 +299,8 @@ body.guard #app,body.guard #tab,body.guard #drawer{pointer-events:none}
 .tx-g .tx{padding-left:4px}
 .tx-g .tx:first-of-type{border-top:1px solid var(--edge)}
 .mini-btn{font-size:13px;padding:4px 10px;text-transform:none;letter-spacing:0}
+
+/* build 11: add-food sheet stays on screen (was pushed below by the glass style), centred plus */
+.sheet.glass{position:fixed!important;z-index:31!important;left:50%;bottom:0;top:auto}
+.sheet-bg{z-index:30!important}
+.fab{display:flex;align-items:center;justify-content:center;padding:0;line-height:0}

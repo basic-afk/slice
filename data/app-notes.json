@@ -1,11 +1,14 @@
 {
-  "rev": 8,
+  "rev": 9,
   "updated": "2026-12-04",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 9)",
+      "title": "To test (builds 6 to 11)",
       "items": [
+        "Money: bigger graph, swipe for earlier weeks, tap a day to open it",
+        "Money: history days open and close, Open all, Show older",
+        "Calories: + is centred, adding food works (sheet no longer hidden)",
         "Skip intro with 3 taps: nothing gets pressed by accident afterwards",
         "Menu: just the names, no small text",
         "Notes now holds Notes, To-do and Capture (switch at the top)",
