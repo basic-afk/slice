@@ -1,17 +1,29 @@
 {
-  "rev": 13,
+  "rev": 14,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 16)",
+      "title": "To test (builds 6 to 17)",
       "items": [
+        "Build 17: Fitness tab (menu): Food, Gym and Progress at the top",
+        "Food: Photo, Scan, Search, Say it, Number buttons",
+        "Food: Search finds common foods without typing much (egg, rice, skyr…), tap ½ / 1 / 2 portions",
+        "Food: Scan a barcode from a photo (or type the number), product is saved for next time",
+        "Food: Tap to log again chips, Save some of these as a meal",
+        "Food: tap an item to change grams or delete it; ‹ › to log yesterday",
+        "Gym: start Upper A / Lower A / Upper B / Lower B, weights filled in from last time, tick sets, rest timer",
+        "Gym: “try 62.5 kg” hint when you hit all reps last time",
+        "Gym: + Add exercise (also your own), Finish shows new bests, Edit routines",
+        "Gym: Log cardio (walk, run, bike…), kcal estimate raises that day's food target by half",
+        "Progress: weigh-in with − / +, plan line to 66.5 kg by 28 Feb, on-track check",
+        "Progress: targets (2880 kcal, 130 g protein, 300 g carbs, 129 g fat) and Copy summary for Claude",
+        "Home: calories tile opens Fitness; workouts show in Today so far; Fitness small tile shows gym days this week",
         "Build 16: intro Earth appears in place (no jump), zoom into your location runs smoother",
         "Build 15: scrolling on iPhone should feel smooth and steady (home screen, with rain and without)",
         "Money graph: numbers only when you tap a bar; Days / Weeks switch",
         "Money: recent spending like your bank app (category icon, week left after each), See all history button, tap an item for details",
         "Cordel ticks itself after a lesson (after the Apps Script update)",
-        "Calories: + is centred, adding food works (sheet no longer hidden)",
         "Skip intro with 3 taps: nothing gets pressed by accident afterwards",
         "Menu: just the names, no small text",
         "Notes now holds Notes, To-do and Capture (switch at the top)",
@@ -34,8 +46,6 @@
         "Settings: Home screen, Features, Look & weather, Connections, Data & privacy, Debug, About",
         "Debug: force weather, force location, replay intro, fake data, reset debug",
         "Debug: map cache list (places + MB), clear places, clear all, storage used",
-        "Calories: today + protein/carbs/fat, + button, photos → questions → estimate",
-        "Calories: type food in yourself (works without key)",
         "Money: balance, week budget bars with daily budget line, spending history",
         "Notes: dark by default, light mode in Settings → Features",
         "Notes: make sections and subsections (e.g. Groceries)",
@@ -59,9 +69,9 @@
       "key": "not-finished",
       "title": "Not finished / needs more work",
       "items": [
+        "Photo and Say it estimates need the Claude API key (Settings → Connections)",
         "Apps Script update now also does Cordel auto-tick: paste the new Code.gs and deploy a new version (computer)",
         "Apps Script update (Code.gs) for live Money data, auto-sync of notes and calendar links",
-        "Claude API key for photo calorie estimates (Settings → Connections)",
         "Spotify: make an app on developer.spotify.com, paste the Client ID, tap Connect",
         "iPhone calendar link (Public Calendar) — needs the Apps Script helper to load",
         "KU Leuven timetable link from KU Loket → Agenda Sync",
@@ -80,11 +90,13 @@
       "title": "Ideas waiting for approval",
       "items": [
         "Let Claude sort Capture entries (uses your API key)",
-        "Barcode scanning + pantry in Calories (from Calorie Ledger)",
         "Spending categories (food, transport…) from store names",
         "Daily scheduled Claude run that reads your App notes and updates these lists",
         "Study timer in the Study tab",
-        "Face ID lock for private notes"
+        "Face ID lock for private notes",
+        "Live barcode camera (point instead of taking a photo)",
+        "Pantry and shopping list in Fitness → Food",
+        "Bring saved foods and meals over from Calorie Ledger"
       ]
     }
   ]

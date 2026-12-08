@@ -25,7 +25,16 @@ const P = {
   repeat: '<path d="M4 12a7 7 0 0112-5l2 2M20 12a7 7 0 01-12 5l-2-2"/><path d="M18 4v5h-5M6 20v-5h5"/>',
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>',
   dot: '<circle cx="12" cy="12" r="6"/>',
-  close: '<path d="M6 6l12 12M18 6L6 18"/>'
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  food: '<path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M16 3c-2 1-3 4-3 7h3v11"/>',
+  barcode: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  dumbbell: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
+  run: '<circle cx="14" cy="4.5" r="1.8"/><path d="M9 21l3-6 3 2 1 5M6 11l3-4h5l2 4 3 1M12 15l-1-5"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'
 };
 export const icon = (k, size = 18) => `<svg class="ic-${k}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;flex:none">${P[k]}</svg>`;
 export const wxIcon = (c, size) => icon(c >= 95 ? 'storm' : c >= 71 && c <= 86 && !(c >= 80 && c <= 82) ? 'snow' : c >= 51 ? 'rain' : c >= 45 ? 'fog' : c >= 2 ? 'cloud' : 'sun', size);

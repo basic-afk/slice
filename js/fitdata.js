@@ -1,0 +1,130 @@
+// Built-in data for Fitness: common foods (per 100 g, typical portion), exercises, cardio intensity.
+// Values are typical averages (packaged foods differ: scan the barcode for exact numbers).
+// [name, kcal, protein, carbs, fat, portion label, portion grams, extra search words]
+const F = [
+  // breakfast and carbs
+  ['Oats', 379, 13.2, 60, 6.9, 'bowl (dry)', 50, 'havermout oatmeal porridge'],
+  ['Wholemeal bread', 247, 13, 41, 3.4, 'slice', 35, 'bruin brood toast'],
+  ['White bread', 265, 9, 49, 3.2, 'slice', 30, 'wit brood toast'],
+  ['Pistolet', 270, 9, 53, 2, 'roll', 55, 'broodje bread roll'],
+  ['Baguette', 274, 9, 54, 1.8, 'quarter', 62, 'stokbrood'],
+  ['Croissant', 406, 8.2, 46, 21, 'croissant', 60, ''],
+  ['Bagel', 257, 10, 50, 1.6, 'bagel', 90, ''],
+  ['Wrap tortilla', 310, 8, 52, 7.5, 'wrap', 62, 'tortilla'],
+  ['Granola', 471, 10, 64, 20, 'bowl', 45, 'muesli'],
+  ['Cornflakes', 357, 7.5, 84, 0.4, 'bowl', 30, 'cereal'],
+  ['Pancake', 227, 6.4, 28, 9.7, 'pancake', 50, 'pannenkoek'],
+  ['Rice cake', 387, 8, 81, 3, 'cake', 9, 'rijstwafel'],
+  ['Rice, cooked', 130, 2.7, 28, 0.3, 'plate', 200, 'rijst'],
+  ['Rice, dry', 360, 7, 79, 0.6, 'portion', 75, 'rijst'],
+  ['Pasta, cooked', 158, 5.8, 31, 0.9, 'plate', 250, 'spaghetti penne'],
+  ['Pasta, dry', 357, 12.5, 72, 1.5, 'portion', 100, 'spaghetti penne'],
+  ['Potatoes, boiled', 87, 1.9, 20, 0.1, 'portion', 200, 'aardappelen'],
+  ['Fries', 312, 3.4, 41, 15, 'medium', 150, 'frieten frietjes chips'],
+  ['Sweet potato', 90, 2, 21, 0.2, 'portion', 200, 'zoete aardappel'],
+  // protein
+  ['Egg', 143, 12.6, 0.7, 9.5, 'egg', 50, 'eggs eieren ei boiled fried scrambled'],
+  ['Egg white', 52, 11, 0.7, 0.2, 'white', 33, 'eiwit'],
+  ['Chicken breast, cooked', 165, 31, 0, 3.6, 'portion', 150, 'kip kipfilet'],
+  ['Chicken thigh, cooked', 209, 26, 0, 10.9, 'thigh', 100, 'kip'],
+  ['Minced beef, cooked', 250, 26, 0, 15.5, 'portion', 125, 'gehakt ground beef mince'],
+  ['Steak, cooked', 206, 29, 0, 9, 'steak', 200, 'beef biefstuk'],
+  ['Salmon, cooked', 206, 22, 0, 12.4, 'fillet', 125, 'zalm'],
+  ['Tuna in water', 116, 26, 0, 0.8, 'can', 112, 'tonijn'],
+  ['Ham', 115, 18, 1.5, 4, 'slice', 25, 'hesp'],
+  ['Turkey slices', 104, 20, 2, 1.5, 'slice', 20, 'kalkoen'],
+  ['Shrimp', 99, 24, 0.2, 0.3, 'portion', 100, 'garnalen prawns'],
+  ['Tofu', 144, 15.6, 2.8, 8.7, 'portion', 100, ''],
+  ['Whey protein', 390, 78, 7, 6, 'scoop', 30, 'shake protein powder'],
+  ['Skyr', 63, 11, 4, 0.2, 'pot', 150, 'yoghurt'],
+  ['Greek yoghurt 0%', 59, 10, 3.6, 0.4, 'bowl', 150, 'griekse yoghurt'],
+  ['Greek yoghurt', 97, 9, 3.9, 5, 'bowl', 150, 'griekse yoghurt full fat'],
+  ['Quark 0%', 62, 10.5, 4, 0.2, 'bowl', 250, 'plattekaas kwark'],
+  ['Cottage cheese', 98, 11, 3.4, 4.3, 'tub', 200, 'hüttenkäse'],
+  ['Lentils, cooked', 116, 9, 20, 0.4, 'portion', 200, 'linzen'],
+  ['Chickpeas', 139, 7, 22, 2.6, 'portion', 120, 'kikkererwten'],
+  ['Kidney beans', 127, 8.7, 22.8, 0.5, 'portion', 120, 'bonen beans'],
+  // dairy and fats
+  ['Milk, semi-skimmed', 47, 3.4, 4.8, 1.6, 'glass', 250, 'melk halfvolle'],
+  ['Milk, whole', 64, 3.3, 4.7, 3.6, 'glass', 250, 'volle melk'],
+  ['Oat milk', 46, 1, 6.7, 1.5, 'glass', 250, 'havermelk'],
+  ['Chocolate milk', 74, 3.5, 10, 2, 'glass', 250, 'cecemel choco'],
+  ['Gouda cheese', 356, 25, 2.2, 27, 'slice', 20, 'kaas cheese'],
+  ['Mozzarella', 254, 22, 2, 17, 'ball', 125, ''],
+  ['Feta', 264, 14, 4, 21, 'portion', 30, ''],
+  ['Butter', 717, 0.9, 0.1, 81, 'tsp-ish', 10, 'boter'],
+  ['Olive oil', 884, 0, 0, 100, 'tbsp', 13, 'olijfolie oil'],
+  ['Peanut butter', 588, 25, 20, 50, 'tbsp', 16, 'pindakaas'],
+  ['Mayonnaise', 680, 1, 1, 75, 'tbsp', 15, 'mayo'],
+  ['Avocado', 160, 2, 8.5, 14.7, 'half', 75, ''],
+  ['Almonds', 579, 21, 22, 50, 'handful', 30, 'amandelen nuts'],
+  ['Mixed nuts', 607, 20, 21, 54, 'handful', 30, 'noten'],
+  ['Chocolate spread', 539, 6.3, 57.5, 30.9, 'portion', 15, 'nutella choco'],
+  ['Honey', 304, 0.3, 82, 0, 'tbsp', 21, 'honing'],
+  ['Jam', 250, 0.4, 62, 0.1, 'tbsp', 20, 'confituur'],
+  // fruit and veg
+  ['Banana', 89, 1.1, 22.8, 0.3, 'banana', 120, 'banaan'],
+  ['Apple', 52, 0.3, 14, 0.2, 'apple', 180, 'appel'],
+  ['Orange', 47, 0.9, 12, 0.1, 'orange', 140, 'sinaasappel'],
+  ['Blueberries', 57, 0.7, 14.5, 0.3, 'bowl', 100, 'blauwe bessen'],
+  ['Strawberries', 32, 0.7, 7.7, 0.3, 'bowl', 150, 'aardbeien'],
+  ['Grapes', 69, 0.7, 18, 0.2, 'bunch', 100, 'druiven'],
+  ['Dates', 282, 2.5, 75, 0.4, 'date', 24, 'dadels'],
+  ['Raisins', 299, 3.1, 79, 0.5, 'handful', 30, 'rozijnen'],
+  ['Broccoli', 34, 2.8, 7, 0.4, 'portion', 150, ''],
+  ['Salad', 17, 1.3, 3, 0.2, 'bowl', 100, 'sla lettuce'],
+  ['Tomato', 18, 0.9, 3.9, 0.2, 'tomato', 120, 'tomaat'],
+  ['Carrot', 41, 0.9, 9.6, 0.2, 'carrot', 70, 'wortel'],
+  ['Vegetables, cooked', 60, 3, 10, 0.5, 'portion', 150, 'groenten veggies'],
+  ['Orange juice', 45, 0.7, 10.4, 0.2, 'glass', 250, 'fruitsap juice'],
+  // meals
+  ['Pizza', 266, 11, 33, 10, 'slice', 100, 'margherita'],
+  ['Spaghetti bolognese', 132, 7, 16, 4.5, 'plate', 400, 'pasta'],
+  ['Lasagne', 135, 8, 12, 6, 'portion', 350, ''],
+  ['Chicken curry with rice', 150, 8, 17, 5.5, 'plate', 450, 'curry'],
+  ['Stoofvlees', 170, 18, 5, 9, 'portion', 250, 'stew carbonnade'],
+  ['Durum kebab', 215, 11, 22, 9, 'durum', 400, 'kebab doner'],
+  ['Burger', 254, 13, 24, 12, 'burger', 220, 'hamburger'],
+  ['Sandwich, ham and cheese', 250, 12, 30, 9, 'sandwich', 200, 'broodje smos'],
+  ['Sushi', 150, 6, 28, 1.5, '8 pieces', 220, ''],
+  ['Vegetable soup', 40, 1.5, 6, 1.2, 'bowl', 300, 'soep'],
+  // snacks and drinks
+  ['Protein bar', 360, 32, 35, 11, 'bar', 60, 'reep'],
+  ['Dark chocolate', 546, 5, 61, 31, 'piece', 20, 'chocolade'],
+  ['Milk chocolate', 535, 7.6, 59, 29.7, 'piece', 25, 'chocolade'],
+  ['Crisps', 536, 6.6, 53, 34, 'small bag', 45, 'chips'],
+  ['Biscuit', 480, 6, 65, 22, 'biscuit', 15, 'koek cookie'],
+  ['Liège waffle', 430, 6, 52, 22, 'waffle', 90, 'wafel'],
+  ['Ice cream', 207, 3.5, 24, 11, 'scoop', 60, 'ijs'],
+  ['Beer', 43, 0.5, 3.6, 0, 'glass', 250, 'pint pils bier'],
+  ['Cola', 42, 0, 10.6, 0, 'can', 330, 'coke soda'],
+  ['Cola zero', 0.3, 0, 0, 0, 'can', 330, 'coke zero diet'],
+  ['Cappuccino', 40, 2.4, 3.8, 1.5, 'cup', 250, 'latte koffie coffee'],
+  ['Coffee, black', 2, 0.3, 0, 0, 'cup', 200, 'koffie'],
+  ['Energy drink', 45, 0, 11, 0, 'can', 250, 'red bull monster']
+];
+export const FOODS = F.map(([name, kcal, p, c, f, pl, pg, words]) => ({ id: 'b:' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, per: { kcal, p, c, f }, portion: { label: pl, g: pg }, words, builtin: true }));
+
+// t: 'w' weight × reps, 'bw' body weight reps (extra kg optional), 's' seconds
+const E = [
+  ['Chest', 'Bench press', 'w'], ['Chest', 'Incline dumbbell press', 'w'], ['Chest', 'Dumbbell bench press', 'w'], ['Chest', 'Incline bench press', 'w'], ['Chest', 'Chest press machine', 'w'], ['Chest', 'Chest fly', 'w'], ['Chest', 'Push-up', 'bw'], ['Chest', 'Dips', 'bw'],
+  ['Back', 'Lat pulldown', 'w'], ['Back', 'Pull-up', 'bw'], ['Back', 'Chin-up', 'bw'], ['Back', 'Seated cable row', 'w'], ['Back', 'Barbell row', 'w'], ['Back', 'Dumbbell row', 'w'], ['Back', 'Machine row', 'w'], ['Back', 'Face pull', 'w'], ['Back', 'Deadlift', 'w'],
+  ['Shoulders', 'Overhead press', 'w'], ['Shoulders', 'Dumbbell shoulder press', 'w'], ['Shoulders', 'Lateral raise', 'w'], ['Shoulders', 'Rear delt fly', 'w'], ['Shoulders', 'Shrug', 'w'],
+  ['Arms', 'Biceps curl', 'w'], ['Arms', 'Barbell curl', 'w'], ['Arms', 'Hammer curl', 'w'], ['Arms', 'Preacher curl', 'w'], ['Arms', 'Triceps pushdown', 'w'], ['Arms', 'Overhead triceps extension', 'w'], ['Arms', 'Skull crusher', 'w'],
+  ['Legs', 'Squat', 'w'], ['Legs', 'Front squat', 'w'], ['Legs', 'Leg press', 'w'], ['Legs', 'Romanian deadlift', 'w'], ['Legs', 'Bulgarian split squat', 'w'], ['Legs', 'Lunges', 'w'], ['Legs', 'Leg extension', 'w'], ['Legs', 'Leg curl', 'w'], ['Legs', 'Hip thrust', 'w'], ['Legs', 'Goblet squat', 'w'], ['Legs', 'Calf raise', 'w'],
+  ['Core', 'Plank', 's'], ['Core', 'Hanging leg raise', 'bw'], ['Core', 'Cable crunch', 'w'], ['Core', 'Ab wheel', 'bw'], ['Core', 'Russian twist', 'bw']
+];
+export const EXERCISES = E.map(([group, name, t]) => ({ group, name, t }));
+
+// cardio: MET values for light / moderate / hard
+export const CARDIO = [
+  { k: 'walk', n: 'Walk', met: [3, 3.8, 4.8] },
+  { k: 'run', n: 'Run', met: [7, 9.8, 11.5] },
+  { k: 'bike', n: 'Bike', met: [4, 6.8, 10] },
+  { k: 'row', n: 'Rowing', met: [4.8, 7, 8.5] },
+  { k: 'stairs', n: 'Stairs', met: [4, 8.8, 9.5] },
+  { k: 'elliptical', n: 'Cross trainer', met: [4.6, 5, 7] },
+  { k: 'swim', n: 'Swim', met: [6, 8, 10] },
+  { k: 'other', n: 'Other', met: [3.5, 5.5, 8] }
+];
+export const EFFORT = ['Light', 'Moderate', 'Hard'];

@@ -6,7 +6,7 @@ export const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMo
 const DEF_SETTINGS = {
   home: { order: ['clock', 'balance', 'calsess', 'today', 'spend', 'shortcuts', 'music'], hidden: [] },
   notes: { light: false },
-  calories: { goal: 2400, protein: 140, carbs: 280, fat: 80 },
+  calories: { goal: 2880, protein: 130, carbs: 300, fat: 129 },
   money: { weekly: 70, url: '', token: '' },
   capture: { lang: 'en-GB' },
   board: { fingerDraws: false, pressure: true },
@@ -38,6 +38,7 @@ const seed = () => {
       items: [{ id: uid(), sectionId: 'sec-app', type: 'text', title: 'App ideas', body: 'Write ideas for Slice here. Claude can read this section (unless it is private).', updated: Date.now() }]
     },
     todos: [], events: [], capture: [], food: [], sessions: {},
+    fit: { foods: {}, meals: [], workouts: [], routines: [], weights: {}, uses: {}, removed: [], custom: {}, active: null, rev: 0 },
     settings: structuredClone(DEF_SETTINGS)
   };
 };
@@ -101,14 +102,18 @@ export function sectionPrivate(id) {
 export const notePrivate = n => !!(n.private || PRIV.test(n.title || '') || sectionPrivate(n.sectionId));
 
 // What Claude may read: everything that is not private. Drawings are left out (size); keys/tokens never leave the device.
+// Other parts of Slice (Fitness) add their own summary here: extraExport.name = () => data (or undefined to leave it out).
+export const extraExport = {};
 export function publicExport() {
   const secs = S.notes.sections.filter(s => !sectionPrivate(s.id));
   const items = S.notes.items.filter(n => !notePrivate(n)).map(n => ({ id: n.id, section: (secs.find(s => s.id === n.sectionId) || {}).name || '', type: n.type, title: n.title, body: n.type === 'draw' ? '[drawing]' : n.body || '', items: n.items || [], updated: n.updated }));
+  const extra = {}; for (const [k, f] of Object.entries(extraExport)) { try { const v = f(); if (v !== undefined) extra[k] = v; } catch (e) {} }
   return {
     exported: new Date().toISOString(), app: 'Slice',
     sections: secs.map(s => ({ id: s.id, name: s.name, parent: s.parent })), notes: items,
     todos: S.todos.filter(t => !PRIV.test(t.text)), events: S.events.filter(e => !PRIV.test(e.title)),
-    capture: S.capture.filter(c => !c.private && !PRIV.test(c.text)).slice(-300)
+    capture: S.capture.filter(c => !c.private && !PRIV.test(c.text)).slice(-300),
+    ...extra
   };
 }
 export function toMarkdown(x = publicExport()) {

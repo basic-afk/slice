@@ -1,0 +1,37 @@
+{
+  "rev": 1,
+  "updated": "2026-12-08",
+  "about": "Claude can update this file: routines and foods here are added to Slice → Fitness the next time it opens. Your own edits and deletions are kept.",
+  "routines": [
+    { "key": "upper-a", "name": "Upper A", "exercises": [
+      { "name": "Bench press", "sets": 3, "reps": 8 },
+      { "name": "Barbell row", "sets": 3, "reps": 8 },
+      { "name": "Overhead press", "sets": 3, "reps": 10 },
+      { "name": "Lat pulldown", "sets": 3, "reps": 10 },
+      { "name": "Biceps curl", "sets": 2, "reps": 12 },
+      { "name": "Triceps pushdown", "sets": 2, "reps": 12 } ] },
+    { "key": "lower-a", "name": "Lower A", "exercises": [
+      { "name": "Squat", "sets": 3, "reps": 8 },
+      { "name": "Romanian deadlift", "sets": 3, "reps": 8 },
+      { "name": "Leg press", "sets": 3, "reps": 10 },
+      { "name": "Leg curl", "sets": 3, "reps": 12 },
+      { "name": "Calf raise", "sets": 3, "reps": 12 },
+      { "name": "Plank", "sets": 3, "reps": 45 } ] },
+    { "key": "upper-b", "name": "Upper B", "exercises": [
+      { "name": "Incline dumbbell press", "sets": 3, "reps": 10 },
+      { "name": "Pull-up", "sets": 3, "reps": 8 },
+      { "name": "Dumbbell shoulder press", "sets": 3, "reps": 10 },
+      { "name": "Seated cable row", "sets": 3, "reps": 10 },
+      { "name": "Lateral raise", "sets": 3, "reps": 15 },
+      { "name": "Hammer curl", "sets": 2, "reps": 12 },
+      { "name": "Overhead triceps extension", "sets": 2, "reps": 12 } ] },
+    { "key": "lower-b", "name": "Lower B", "exercises": [
+      { "name": "Deadlift", "sets": 3, "reps": 5 },
+      { "name": "Bulgarian split squat", "sets": 3, "reps": 10 },
+      { "name": "Leg extension", "sets": 3, "reps": 12 },
+      { "name": "Hip thrust", "sets": 3, "reps": 10 },
+      { "name": "Calf raise", "sets": 3, "reps": 12 },
+      { "name": "Hanging leg raise", "sets": 3, "reps": 12 } ] }
+  ],
+  "foods": []
+}

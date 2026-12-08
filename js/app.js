@@ -3,8 +3,9 @@ import { S, load, save, uid, dayKey, onChange, publicExport, toMarkdown, syncNow
 import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
+import { renderFitness, initFitness, fitnessHome, dayTarget } from './fitness.js';
 
-export const BUILD = 16;
+export const BUILD = 17;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -18,7 +19,7 @@ const SECTIONS = [
   { id: 'calendar', name: 'Calendar', sub: 'Events, classes, deadlines' },
   { id: 'notes', name: 'Notes', sub: 'Notes, to-do, capture' },
   { id: 'money', name: 'Money', sub: 'Balance, budget, spending' },
-  { id: 'calories', name: 'Calories', sub: 'Food, macros, photo estimates' },
+  { id: 'fitness', name: 'Fitness', sub: 'Food, gym, progress' },
   { id: 'weather', name: 'Weather', sub: 'Next hours and days' },
   { id: 'settings', name: 'Settings', sub: 'Home screen, features, debug' },
   { id: 'study', name: 'Study', sub: 'Study notes and deadlines', bottom: true },
@@ -43,6 +44,7 @@ export function go(id) { const h = id === 'home' ? '' : '#/' + id; if (location.
 function route() {
   let [, id = 'home', sub] = (location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/) || []);
   if (id === 'todo' || id === 'capture') { sub = id; id = 'notes'; }   // To-do and Capture now live inside Notes
+  if (id === 'calories') { id = 'fitness'; sub = 'food'; }              // Calories now lives inside Fitness
   const s = SECTIONS.find(x => x.id === id) || SECTIONS[0];
   document.body.classList.toggle('panel', s.id !== 'home');
   if (s.id === 'home') { renderHome(); return; }
@@ -122,7 +124,7 @@ function renderHome() {
   if (bal != null) { const [a, b] = bal.toFixed(2).split('.'); document.querySelectorAll('#balMain .f, #balMain .s').forEach(e => e.textContent = '€' + a); document.querySelectorAll('#balCents .f, #balCents .s').forEach(e => e.textContent = '.' + b); }
   $('balSub').textContent = m.sample ? 'Revolut · sample until the sheet is connected' : 'Revolut · updated ' + (m.rows[0] ? new Date(m.rows[0].t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '');
   // calories
-  const goal = S.settings.calories.goal; $('calBig').textContent = Math.round(F.sum.kcal); $('calSub').textContent = 'of ' + goal + ' kcal';
+  const FH = fitnessHome(), goal = FH.target; $('calBig').textContent = Math.round(F.sum.kcal); $('calSub').textContent = 'of ' + goal + ' kcal';
   $('calLeft').textContent = F.sum.kcal <= goal ? Math.round(goal - F.sum.kcal) + ' to go' : Math.round(F.sum.kcal - goal) + ' over';
   // sessions
   const cord = !!sess().cordel;
@@ -137,7 +139,8 @@ function renderHome() {
   const k = dayKey(), ev = [];
   if (sg.done) ev.push({ t: '', h: 'Singing done', s: 'Strum & Sing · ' + sg.min + ' min', tick: 1 });
   if (cord) ev.push({ t: sess().cordelAt || '', h: 'Cordel session done', s: sess().cordelAuto ? 'Cordel · ticked by itself' : 'Cordel', tick: 1 });
-  F.list.forEach(f => ev.push({ t: hm(new Date(f.t)), h: (f.name || 'Food') + ' · ' + Math.round(f.kcal) + ' kcal', s: 'Calories', go: 'calories' }));
+  F.list.forEach(f => ev.push({ t: hm(new Date(f.t)), h: (f.name || 'Food') + ' · ' + Math.round(f.kcal) + ' kcal', s: 'Food', go: 'fitness' }));
+  FH.today.forEach(x => ev.push(x));
   m.rows.filter(r => dayKey(new Date(r.t)) === k && r.amount > 0).forEach(r => ev.push({ t: hm(new Date(r.t)), h: 'Spent ' + eur(r.amount) + ' at ' + r.store, s: 'Revolut' + (m.sample ? ' (sample)' : ''), go: 'money' }));
   S.todos.filter(t => t.done && t.doneAt && dayKey(new Date(t.doneAt)) === k).forEach(t => ev.push({ t: hm(new Date(t.doneAt)), h: t.text, s: 'To-do done', tick: 1, go: 'todo' }));
   const now = hm(new Date()), upcoming = allEvents().filter(e => e.date === k && (e.time || '99') >= now).slice(0, 3);
@@ -157,7 +160,7 @@ function renderHome() {
     ['notes', 'Notes', S.notes.items.length + ' notes', lastNote ? esc(lastNote.title || 'Untitled') : ''],
     ['capture', 'Capture', 'Speak or type', 'Sorted for you'],
     ['money', 'Money', bal != null ? eur(bal) : '–', eur(S.settings.money.weekly - tot) + ' left this week'],
-    ['calories', 'Calories', Math.round(F.sum.kcal) + ' kcal', Math.round(F.sum.p) + 'g protein'],
+    ['fitness', 'Fitness', Math.round(F.sum.kcal) + ' kcal', FH.line],
     ['study', 'Study', studyN + ' items', 'Notes & deadlines'],
     ['apps', 'Apps', S.settings.apps.length + ' apps', 'Open anything']
   ];
@@ -258,84 +261,8 @@ RENDER.money = async (el, sub) => {
   if (await refreshMoney() && panel.dataset.section === 'money') draw();
 };
 
-// ================= CALORIES =================
-RENDER.calories = (el) => {
-  const F = foodToday(), G = S.settings.calories, pct = (v, g) => Math.min(100, v / g * 100);
-  el.innerHTML = `
-    <div class="glass card"><span class="lbl">Today</span>
-      <div class="kcal"><span class="huge">${Math.round(F.sum.kcal)}</span><span class="sub">of ${G.goal} kcal · ${F.sum.kcal <= G.goal ? Math.round(G.goal - F.sum.kcal) + ' to go' : Math.round(F.sum.kcal - G.goal) + ' over'}</span></div>
-      <div class="meter"><i style="width:${pct(F.sum.kcal, G.goal)}%"></i></div>
-      <div class="macros">${[['Protein', F.sum.p, G.protein, '#3B82F6'], ['Carbs', F.sum.c, G.carbs, '#F2C94C'], ['Fat', F.sum.f, G.fat, '#E8590C']].map(([n, v, g, c]) => `<div><b>${Math.round(v)}<small>/${g}g</small></b><span>${n}</span><div class="meter thin"><i style="width:${pct(v, g)}%;background:${c}"></i></div></div>`).join('')}</div>
-    </div>
-    <div class="glass card"><span class="lbl">Eaten today</span>
-      ${F.list.map(f => `<div class="tx">${f.thumb ? `<img class="thumb" src="${f.thumb}" alt="">` : ''}<span><b>${esc(f.name)}</b><small>${hm(new Date(f.t))} · P ${Math.round(f.p || 0)} · C ${Math.round(f.c || 0)} · F ${Math.round(f.f || 0)}</small></span><span class="amt">${Math.round(f.kcal)}</span>${f.id ? `<button class="n-x" data-del="${f.id}" aria-label="Remove">×</button>` : ''}</div>`).join('') || '<p class="sub">Nothing logged yet. Tap + to add a photo.</p>'}
-    </div>
-    <button class="fab" id="calAdd" aria-label="Add food"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <div id="calFlow"></div>`;
-  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { S.food = S.food.filter(f => f.id !== b.dataset.del); save(); RENDER.calories(el); });
-  $('calAdd').onclick = () => foodFlow($('calFlow'), () => RENDER.calories(el));
-};
-async function shrink(file, max = 1024, q = .82) {
-  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
-  const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q);
-}
-async function askClaude(content, maxTokens = 1200) {
-  const C = S.settings.claude; if (!C.key) throw new Error('nokey');
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': C.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: C.model || 'claude-sonnet-5-5', max_tokens: maxTokens, messages: [{ role: 'user', content }] }) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'Claude error');
-  const t = j.content.map(c => c.text || '').join(''); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
-}
-function foodFlow(box, done) {
-  let photos = [], est = null;
-  const sheet = inner => { box.innerHTML = `<div class="sheet-bg"></div><div class="sheet glass">${inner}</div>`; box.querySelector('.sheet-bg').onclick = () => box.innerHTML = ''; };
-  const step1 = () => {
-    sheet(`<h2>Add food</h2>
-      <label class="photo-pick">${icon('camera', 20)}&nbsp;Add photos<input type="file" accept="image/*" multiple id="fPh" hidden></label>
-      <div class="thumbs" id="fTh">${photos.map(p => `<img src="${p}" alt="">`).join('')}</div>
-      <textarea id="fDesc" placeholder="Optional: say what it is (e.g. pasta pesto, big plate)"></textarea>
-      <div class="row2"><button class="plain" id="fManual">Type it in myself</button><button class="go" id="fNext" ${photos.length ? '' : 'disabled'}>Estimate</button></div>
-      ${S.settings.claude.key ? '' : '<p class="sub">Photo estimates need your Claude API key (Settings → Connections). You can still type food in yourself.</p>'}`);
-    $('fPh').onchange = async e => { for (const f of e.target.files) photos.push(await shrink(f)); step1(); };
-    $('fManual').onclick = () => manual({});
-    $('fNext').onclick = async () => {
-      const desc = $('fDesc').value; box.querySelector('.sheet').innerHTML = '<p class="busy">Looking at your photos…</p>';
-      try {
-        est = await askClaude([...photos.map(p => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.split(',')[1] } })),
-          { type: 'text', text: `Estimate the food in these photos for a calorie log. ${desc ? 'The user says: ' + desc : ''}\nReply ONLY with JSON: {"dish":"short name","assumptions":["..."],"questions":[{"id":"q1","q":"short question","options":["a","b","c"],"default":"b"}]}.\nAsk at most 4 questions and ONLY about real doubts that change the calories (portion size, hidden ingredients, cooking oil/butter, sauce, drink, how much was eaten). Short, simple English.` }]);
-        est.desc = desc; quiz();
-      } catch (e) { if (e.message === 'nokey') manual({}); else { box.querySelector('.sheet').innerHTML = `<p>Could not estimate: ${esc(e.message)}</p><button class="plain" id="fBack">Back</button>`; $('fBack').onclick = step1; } }
-    };
-  };
-  const quiz = () => {
-    sheet(`<h2>${esc(est.dish || 'Your food')}</h2>${(est.assumptions || []).length ? `<p class="sub">I assumed: ${est.assumptions.map(esc).join(' · ')}</p>` : ''}
-      ${(est.questions || []).map(q => `<div class="q"><b>${esc(q.q)}</b><div class="chips">${q.options.map(o => `<button type="button" data-q="${esc(q.id)}" data-o="${esc(o)}" aria-pressed="${o === q.default}">${esc(o)}</button>`).join('')}</div></div>`).join('')}
-      <button class="go" id="fCalc">Get calories</button>`);
-    box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { box.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
-    $('fCalc').onclick = async () => {
-      const ans = (est.questions || []).map(q => { const b = box.querySelector(`[data-q="${q.id}"][aria-pressed=true]`); return q.q + ' → ' + (b ? b.dataset.o : q.default); });
-      box.querySelector('.sheet').innerHTML = '<p class="busy">Counting…</p>';
-      try {
-        const r = await askClaude([...photos.map(p => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.split(',')[1] } })),
-          { type: 'text', text: `Food: ${est.dish}. ${est.desc || ''}\nAssumptions: ${(est.assumptions || []).join('; ')}\nAnswers: ${ans.join('; ')}\nReply ONLY with JSON: {"name":"short name","kcal":0,"protein":0,"carbs":0,"fat":0,"fibre":0,"sugar":0,"note":"one short line on the biggest uncertainty"}` }], 600);
-        manual({ name: r.name, kcal: r.kcal, p: r.protein, c: r.carbs, f: r.fat, note: r.note });
-      } catch (e) { manual({ name: est.dish }); }
-    };
-  };
-  const manual = v => {
-    sheet(`<h2>${v.kcal ? 'Check and save' : 'Add food'}</h2>${v.note ? `<p class="sub">${esc(v.note)}</p>` : ''}
-      <label>Name<input id="mN" value="${esc(v.name || '')}"></label>
-      <div class="grid4"><label>kcal<input id="mK" inputmode="decimal" value="${v.kcal ?? ''}"></label><label>Protein g<input id="mP" inputmode="decimal" value="${v.p ?? ''}"></label><label>Carbs g<input id="mC" inputmode="decimal" value="${v.c ?? ''}"></label><label>Fat g<input id="mF" inputmode="decimal" value="${v.f ?? ''}"></label></div>
-      <button class="go" id="mSave">Save</button>`);
-    $('mSave').onclick = async () => {
-      const thumb = photos[0] ? await (async () => { const r = await fetch(photos[0]); return shrink(await r.blob(), 120, .7); })() : '';
-      S.food.push({ id: uid(), t: Date.now(), name: $('mN').value || 'Food', kcal: +$('mK').value || 0, p: +$('mP').value || 0, c: +$('mC').value || 0, f: +$('mF').value || 0, thumb });
-      save(); box.innerHTML = ''; toast('Saved'); done();
-    };
-  };
-  step1();
-}
+// ================= FITNESS (food, gym, progress: js/fitness.js) =================
+RENDER.fitness = (el, sub) => renderFitness(el, sub);
 
 // ================= NOTES =================
 RENDER.notes = (el, sub) => {
@@ -476,7 +403,7 @@ RENDER.apps = (el, sub, edit) => {
 // ================= SETTINGS =================
 const SETTINGS_CATS = [
   { id: 'home', name: 'Home screen', sub: 'Which tiles show and their order' },
-  { id: 'features', name: 'Features', sub: 'Notes, drawing, calories, money, capture' },
+  { id: 'features', name: 'Features', sub: 'Notes, drawing, fitness, money, capture' },
   { id: 'look', name: 'Look & weather', sub: 'Parallax, weather effects' },
   { id: 'connections', name: 'Connections', sub: 'Revolut sheet, Claude, Spotify, calendars' },
   { id: 'data', name: 'Data & privacy', sub: 'Save for Claude, backup, storage' },
@@ -495,7 +422,7 @@ RENDER.settings = (el, sub) => {
   } else if (sub === 'features') {
     h = `<h3>Notes</h3><div class="glass list">${toggle('Light mode', 'notes.light', s.notes.light, 'Notes are dark by default')}</div>
       <h3>Drawing</h3><div class="glass list">${toggle('Finger draws too', 'board.fingerDraws', s.board.fingerDraws, 'Off = only the S Pen draws, fingers move (palm rejection). Turn on for iPhone.')}</div>
-      <h3>Calories</h3><div class="glass list">${field('Daily goal (kcal)', 'calories.goal', s.calories.goal, 'number')}${field('Protein (g)', 'calories.protein', s.calories.protein, 'number')}${field('Carbs (g)', 'calories.carbs', s.calories.carbs, 'number')}${field('Fat (g)', 'calories.fat', s.calories.fat, 'number')}</div>
+      <h3>Fitness targets (also in Fitness → Progress)</h3><div class="glass list">${field('Daily goal (kcal)', 'calories.goal', s.calories.goal, 'number')}${field('Protein (g)', 'calories.protein', s.calories.protein, 'number')}${field('Carbs (g)', 'calories.carbs', s.calories.carbs, 'number')}${field('Fat (g)', 'calories.fat', s.calories.fat, 'number')}</div>
       <h3>Money</h3><div class="glass list">${field('Weekly budget (€)', 'money.weekly', s.money.weekly, 'number')}</div>
       <h3>Capture</h3><div class="glass list"><label class="set"><span>Speaking language</span><select data-k="capture.lang">${[['en-GB', 'English'], ['nl-BE', 'Dutch (Belgium)'], ['pt-PT', 'Portuguese'], ['nb-NO', 'Norwegian']].map(([v, n]) => `<option value="${v}"${s.capture.lang === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <h3>Sessions</h3><div class="glass list">${field('Cordel app link', 'cordelUrl', s.cordelUrl || '', 'url', 'Tapping “Cordel” on the home screen opens this')}</div>`;
@@ -596,6 +523,7 @@ const SP = {
 // ================= START =================
 (async () => {
   await load();
+  await initFitness();
   buildMenu(); applyLookSettings();
   await SP.finish();
   { const q = new URLSearchParams(location.search);              // one-tap connect link: ?sync=<web app URL>&key=<secret word>
