@@ -1,11 +1,12 @@
 {
-  "rev": 11,
-  "updated": "2026-12-04",
+  "rev": 12,
+  "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 13)",
+      "title": "To test (builds 6 to 15)",
       "items": [
+        "Build 15: scrolling on iPhone should feel smooth and steady (home screen, with rain and without)",
         "Money graph: numbers only when you tap a bar; Days / Weeks switch",
         "Money: recent spending like your bank app (category icon, week left after each), See all history button, tap an item for details",
         "Cordel ticks itself after a lesson (after the Apps Script update)",
