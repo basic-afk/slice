@@ -1,11 +1,12 @@
 {
-  "rev": 12,
+  "rev": 13,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 15)",
+      "title": "To test (builds 6 to 16)",
       "items": [
+        "Build 16: intro Earth appears in place (no jump), zoom into your location runs smoother",
         "Build 15: scrolling on iPhone should feel smooth and steady (home screen, with rain and without)",
         "Money graph: numbers only when you tap a bar; Days / Weeks switch",
         "Money: recent spending like your bank app (category icon, week left after each), See all history button, tap an item for details",
