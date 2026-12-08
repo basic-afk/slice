@@ -112,6 +112,11 @@ const E = [
   ['Shoulders', 'Overhead press', 'w'], ['Shoulders', 'Dumbbell shoulder press', 'w'], ['Shoulders', 'Lateral raise', 'w'], ['Shoulders', 'Rear delt fly', 'w'], ['Shoulders', 'Shrug', 'w'],
   ['Arms', 'Biceps curl', 'w'], ['Arms', 'Barbell curl', 'w'], ['Arms', 'Hammer curl', 'w'], ['Arms', 'Preacher curl', 'w'], ['Arms', 'Triceps pushdown', 'w'], ['Arms', 'Overhead triceps extension', 'w'], ['Arms', 'Skull crusher', 'w'],
   ['Legs', 'Squat', 'w'], ['Legs', 'Front squat', 'w'], ['Legs', 'Leg press', 'w'], ['Legs', 'Romanian deadlift', 'w'], ['Legs', 'Bulgarian split squat', 'w'], ['Legs', 'Lunges', 'w'], ['Legs', 'Leg extension', 'w'], ['Legs', 'Leg curl', 'w'], ['Legs', 'Hip thrust', 'w'], ['Legs', 'Goblet squat', 'w'], ['Legs', 'Calf raise', 'w'],
+  ['Shoulders', 'Shoulder press', 'w'], ['Shoulders', 'Band external rotation', 'w'], ['Shoulders', 'Cable external rotation', 'w'], ['Shoulders', 'Band pull-apart', 'bw'],
+  ['Back', 'Close grip row', 'w'], ['Back', 'Lat pullover', 'w'], ['Arms', 'Cable biceps curl', 'w'],
+  ['Forearms', 'Cable wrist curl (palms up)', 'w'], ['Forearms', 'Cable wrist curl (palms down)', 'w'], ['Forearms', 'Supination', 'w'],
+  ['Legs', 'Hip abduction', 'w'], ['Legs', 'Hip adduction', 'w'],
+  ['Core', 'Sit-up', 'bw'], ['Core', 'Leg raise', 'bw'],
   ['Core', 'Plank', 's'], ['Core', 'Hanging leg raise', 'bw'], ['Core', 'Cable crunch', 'w'], ['Core', 'Ab wheel', 'bw'], ['Core', 'Russian twist', 'bw']
 ];
 export const EXERCISES = E.map(([group, name, t]) => ({ group, name, t }));

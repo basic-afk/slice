@@ -432,3 +432,10 @@ body.guard #app,body.guard #tab,body.guard #drawer{pointer-events:none}
 /* build 18: the page itself never scrolls (only #app and the sections do), so a short section like Apps can't drag it out of place */
 html,body{overscroll-behavior:none}
 body{position:fixed;inset:0;width:100%}
+/* build 21: effort levels, drop sets */
+.eff{align-self:flex-start;font-size:12px;font-weight:800;padding:4px 9px;border-radius:10px;background:color-mix(in srgb,var(--card) 10%,transparent)}
+.eff.int{background:#E8590C;color:#fff}.eff.med{background:color-mix(in srgb,#E8590C 22%,transparent);color:var(--card)}.eff.lig{background:color-mix(in srgb,#3B82F6 22%,transparent)}.eff.wu{background:color-mix(in srgb,#3DBE7A 22%,transparent)}
+.enote{font-style:italic}
+.setrow.drop>span:first-child{color:#E8590C}
+.setrow.drop input{border-style:dashed!important}
+.rerow{grid-template-columns:1fr 64px 64px 30px}.rerow select{grid-column:1/-1;width:100%;min-height:40px}
