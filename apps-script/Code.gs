@@ -4,6 +4,8 @@
  *   1. GET  ?action=revolut&token=…   → your transactions as JSON (Money tab, balance, weekly budget)
  *   2. GET  ?action=ics&token=…&url=… → fetches a calendar link for Slice (iPhone / KU Leuven calendars block browsers)
  *   3. GET  ?action=cordel&token=…    → days you finished a Cordel lesson (Cordel leaves "cordel-done-…" files in Drive)
+ *   5. GET  ?action=inbox&token=…     → files Claude chats leave in Drive ("slice-inbox-….json"): food, weight,
+ *                                        workouts. Slice logs each file once.
  *   4. POST {kind:"slice-sync"}        → saves your NON-private notes to a sheet tab "Slice notes" + a Drive file
  *                                        "slice-notes.json" (folder "Slice") so Claude can read them.
  * SETUP (needs a computer, see Slice notes):
@@ -34,6 +36,12 @@ function doGet(e) {
     const it = DriveApp.searchFiles("title contains 'cordel-done-' and trashed = false and modifiedDate > '" + since.toISOString() + "'");
     while (it.hasNext()) { const m = it.next().getName().match(/cordel-done-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})/); if (m && (!out[m[1]] || out[m[1]] > m[2] + ':' + m[3])) out[m[1]] = m[2] + ':' + m[3]; }
     return json_({ days: out });   // { "2026-12-06": "21:14", ... } first lesson time per day
+  }
+  if (p.action === 'inbox') {
+    const since = new Date(Date.now() - 14 * 864e5), out = [];
+    const it = DriveApp.searchFiles("title contains 'slice-inbox-' and trashed = false and modifiedDate > '" + since.toISOString() + "'");
+    while (it.hasNext()) { const f = it.next(); try { out.push({ id: f.getId(), name: f.getName(), created: f.getDateCreated().toISOString(), data: JSON.parse(f.getBlob().getDataAsString()) }); } catch (err) {} }
+    return json_({ files: out });
   }
   if (p.action === 'ics' && /^https:\/\//.test(p.url || '')) {
     const txt = UrlFetchApp.fetch(p.url, { muteHttpExceptions: true }).getContentText();

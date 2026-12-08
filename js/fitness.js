@@ -100,7 +100,7 @@ export function renderFitness(el, sub) {
   const b = $('fitBody');
   if (sub === 'gym') (S.fit.active ? activeView : gymTab)(b); else if (sub === 'progress') progressTab(b); else foodTab(b);
 }
-const rerender = () => { if (CUR.el && CUR.el.isConnected && document.body.classList.contains('panel')) { const sh = $('fitSheet')?.innerHTML; renderFitness(CUR.el, CUR.sub); void sh; } };
+const rerender = () => { if (CUR.el && CUR.el.isConnected && document.body.classList.contains('panel')) renderFitness(CUR.el, CUR.sub); };
 
 // ================= FOOD =================
 let dayOff = 0;  // 0 = today, -1 = yesterday …
@@ -657,4 +657,39 @@ function summaryText() {
   const ws = Object.entries(x.weights).filter(([k]) => k >= keyAdd(tk, -21)); t += `\n\nWeight (last 3 weeks): ${ws.map(([k, v]) => k.slice(5) + ' ' + v).join(', ') || 'no weigh-ins'}`;
   const wo = x.workouts.filter(w => w.date >= keyAdd(tk, -14)); t += `\n\nTraining (last 14 days):\n${wo.map(w => w.cardio ? `- ${w.date} ${w.cardio} ${w.min} min ${w.effort} ${w.kcal} kcal` : `- ${w.date} ${w.name}: ${w.exercises.join(' | ')}`).join('\n') || '- none'}`;
   return t;
+}
+
+// ================= from Claude chats (Google Drive "Slice" folder → Apps Script → here) =================
+// A chat saves "slice-inbox-<time>.json": {"slice":1,"entries":[{type:"food"|"weight"|"cardio"|"gym", …}]}. Each file is used once.
+export async function refreshInbox() {
+  const s = S.settings.sync; if (!s.url) return 0;
+  let j; try { j = await (await fetch(s.url + (s.url.includes('?') ? '&' : '?') + 'action=inbox&token=' + encodeURIComponent(s.token || ''))).json(); } catch (e) { return 0; }
+  if (!Array.isArray(j.files)) return 0;
+  S.fit.inboxDone = S.fit.inboxDone || [];
+  const added = { food: 0, kcal: 0, weight: 0, workout: 0 };
+  const when = (x, f) => { const t = x.time ? Date.parse(x.time) : NaN; return isFinite(t) ? t : x.date ? new Date(x.date + 'T12:00').getTime() : Date.parse(f.created) || Date.now(); };
+  for (const f of j.files.sort((a, b) => a.created.localeCompare(b.created))) {
+    if (S.fit.inboxDone.includes(f.id)) continue;
+    for (const x of (f.data && f.data.entries) || []) {
+      const t = when(x, f);
+      if (x.type === 'food' && num(x.kcal) >= 0 && x.name) {
+        S.food.push({ id: uid(), t, name: String(x.name).slice(0, 80), kcal: num(x.kcal), p: num(x.protein), c: num(x.carbs), f: num(x.fat), qty: String(x.qty || '').slice(0, 40), src: 'claude',
+          items: Array.isArray(x.items) && x.items.length ? x.items.slice(0, 20).map(i => ({ name: String(i.name || '').slice(0, 60), kcal: num(i.kcal), p: num(i.protein), c: num(i.carbs), f: num(i.fat), qty: String(i.qty || '') })) : undefined });
+        added.food++; added.kcal += num(x.kcal);
+      } else if (x.type === 'weight' && num(x.kg) > 25) { S.fit.weights[x.date || dayKey(new Date(t))] = r1(num(x.kg)); added.weight++; }
+      else if (x.type === 'cardio' && num(x.minutes) > 0) {
+        const c = CARDIO.find(c => c.k === x.activity || c.n.toLowerCase() === String(x.activity || '').toLowerCase()) || CARDIO.find(c => c.k === 'other'), eff = Math.max(0, EFFORT.findIndex(e => e.toLowerCase() === String(x.effort || 'moderate').toLowerCase()));
+        S.fit.workouts.push({ id: uid(), kind: 'cardio', t, name: c.n, cardio: { type: c.k, min: num(x.minutes), km: num(x.km), effort: eff, kcal: num(x.kcal) || r0(c.met[eff] * lastWeight() * num(x.minutes) / 60) } }); added.workout++;
+      } else if (x.type === 'gym' && Array.isArray(x.exercises)) {
+        const ex = x.exercises.map(e => ({ name: String(e.name || '').slice(0, 60), sets: (e.sets || []).map(z => ({ r: num(z.reps ?? z.seconds), w: num(z.kg) })).filter(z => z.r > 0) })).filter(e => e.name && e.sets.length);
+        if (ex.length) { S.fit.workouts.push({ id: uid(), kind: 'gym', t, end: x.minutes ? t + num(x.minutes) * 6e4 : 0, name: String(x.name || 'Workout').slice(0, 60), routine: (S.fit.routines.find(r => r.name.toLowerCase() === String(x.name || '').toLowerCase()) || {}).id || '', ex }); added.workout++; }
+      }
+    }
+    S.fit.inboxDone.push(f.id);
+  }
+  S.fit.inboxDone = S.fit.inboxDone.slice(-300);
+  const n = added.food + added.weight + added.workout; if (!n) return 0;
+  save(); if (!$('fitSheet')?.innerHTML) rerender();
+  note('From Claude: ' + [added.food ? `${plural(added.food, 'food')} (${r0(added.kcal)} kcal)` : '', added.workout ? plural(added.workout, 'workout') : '', added.weight ? 'weight' : ''].filter(Boolean).join(', '));
+  return n;
 }

@@ -3,9 +3,9 @@ import { S, load, save, uid, dayKey, onChange, publicExport, toMarkdown, syncNow
 import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
-import { renderFitness, initFitness, fitnessHome, dayTarget } from './fitness.js';
+import { renderFitness, initFitness, fitnessHome, dayTarget, refreshInbox } from './fitness.js';
 
-export const BUILD = 18;
+export const BUILD = 19;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -536,7 +536,9 @@ const SP = {
   onChange(() => { if (!document.body.classList.contains('panel')) renderHome(); });
   document.addEventListener('slice:loc', e => { if (!DEBUG.loc) Tiles.visit(e.detail).catch(() => {}); });
   document.addEventListener('slice:place', e => Tiles.nameHere(e.detail));
-  refreshMoney().then(ok => ok && renderHome()); refreshCordel().then(ok => ok && renderHome()); setInterval(() => refreshCordel().then(ok => ok && renderHome()), 5 * 60000); refreshFeeds().then(n => n && renderHome());
+  refreshMoney().then(ok => ok && renderHome()); refreshCordel().then(ok => ok && renderHome()); setInterval(() => refreshCordel().then(ok => ok && renderHome()), 5 * 60000);
+  refreshInbox().then(n => n && renderHome()); setInterval(() => refreshInbox().then(n => n && renderHome()), 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshInbox().then(n => n && renderHome()); }); refreshFeeds().then(n => n && renderHome());
   SP.poll(); setInterval(SP.poll, 30000);
   setInterval(() => { if (!document.body.classList.contains('panel')) renderHome(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshMoney().then(ok => ok && renderHome()); refreshCordel().then(ok => ok && renderHome()); SP.poll(); } });

@@ -1,11 +1,12 @@
 {
-  "rev": 17,
+  "rev": 18,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 18)",
+      "title": "To test (builds 6 to 19)",
       "items": [
+        "Build 19: in any Claude chat, say what you ate and “send to Slice”: it shows up in Fitness within 5 min (after the Apps Script update)",
         "Build 18: open Apps, go back Home: scrolling works straight away",
         "Build 17: Fitness tab (menu): Food, Gym and Progress at the top",
         "Food: Photo, Scan, Search, Say it, Number buttons",
@@ -70,6 +71,7 @@
       "key": "not-finished",
       "title": "Not finished / needs more work",
       "items": [
+        "Apps Script update also brings food, weight and workouts from Claude chats (Drive folder “Slice”): paste the new Code.gs and deploy a new version (computer)",
         "Work on the front design (Dani, 8 Dec)",
         "Split Calories and Sessions on the home screen into two tiles (Dani, 8 Dec)",
         "Test Spotify now playing and find a good look for it (Dani, 8 Dec)",
