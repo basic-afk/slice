@@ -1,5 +1,5 @@
 {
-  "rev": 14,
+  "rev": 15,
   "updated": "2026-12-08",
   "notes": [
     {
@@ -69,6 +69,7 @@
       "key": "not-finished",
       "title": "Not finished / needs more work",
       "items": [
+        "Work on the front design (Dani, 8 Dec)",
         "Photo and Say it estimates need the Claude API key (Settings → Connections)",
         "Apps Script update now also does Cordel auto-tick: paste the new Code.gs and deploy a new version (computer)",
         "Apps Script update (Code.gs) for live Money data, auto-sync of notes and calendar links",

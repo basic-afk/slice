@@ -36,7 +36,7 @@ async function cacheFirst(req, name) {
 }
 async function networkFirst(req) {
   const cache = await caches.open(APP);
-  try { const res = await fetch(req); if (res.ok) cache.put(req, res.clone()); return res; }
+  try { const res = await fetch(req, { cache: 'no-cache' }); if (res.ok) cache.put(req, res.clone()); return res; }   // always ask GitHub for the newest version (it otherwise serves a 10-min-old copy)
   catch (e) { const hit = await cache.match(req, { ignoreSearch: true }); if (hit) return hit; throw e; }
 }
 
