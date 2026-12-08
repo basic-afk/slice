@@ -1,5 +1,5 @@
 {
-  "rev": 16,
+  "rev": 17,
   "updated": "2026-12-08",
   "notes": [
     {
@@ -71,6 +71,9 @@
       "title": "Not finished / needs more work",
       "items": [
         "Work on the front design (Dani, 8 Dec)",
+        "Split Calories and Sessions on the home screen into two tiles (Dani, 8 Dec)",
+        "Test Spotify now playing and find a good look for it (Dani, 8 Dec)",
+        "Check glass transparency, and the jump when opening the app (Dani, 8 Dec)",
         "Photo and Say it estimates need the Claude API key (Settings → Connections)",
         "Apps Script update now also does Cordel auto-tick: paste the new Code.gs and deploy a new version (computer)",
         "Apps Script update (Code.gs) for live Money data, auto-sync of notes and calendar links",
