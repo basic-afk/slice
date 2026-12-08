@@ -3,9 +3,9 @@ import { S, load, save, uid, dayKey, onChange, publicExport, toMarkdown, syncNow
 import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
-import { renderFitness, initFitness, fitnessHome, dayTarget, refreshInbox } from './fitness.js';
+import { renderFitness, initFitness, fitnessHome, dayTarget, refreshInbox, fitDay } from './fitness.js';
 
-export const BUILD = 19;
+export const BUILD = 20;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -91,7 +91,7 @@ async function refreshCordel() {
 const balanceOf = rows => { const x = rows.find(r => r.balance != null && !isNaN(r.balance)); return x ? x.balance : null; };
 function weekStart(d = new Date()) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
 function weekSpend(rows) { const ws = weekStart().getTime(), days = Array(7).fill(0); rows.forEach(r => { if (r.t >= ws && r.t < ws + 7 * 864e5 && r.amount > 0) days[Math.floor((r.t - ws) / 864e5)] += r.amount; }); return days; }
-function foodToday() { const k = dayKey(); const list = S.food.filter(f => dayKey(new Date(f.t)) === k); const sum = list.reduce((a, f) => ({ kcal: a.kcal + (+f.kcal || 0), p: a.p + (+f.p || 0), c: a.c + (+f.c || 0), f: a.f + (+f.f || 0) }), { kcal: 0, p: 0, c: 0, f: 0 }); if (DEBUG.fake && !list.length) return { list: [{ t: Date.now() - 4 * 36e5, name: 'Pasta pesto (sample)', kcal: 640, p: 22, c: 80, f: 24 }], sum: { kcal: 1640, p: 82, c: 190, f: 55 } }; return { list, sum }; }
+function foodToday() { const k = fitDay(); const list = S.food.filter(f => fitDay(f.t) === k); const sum = list.reduce((a, f) => ({ kcal: a.kcal + (+f.kcal || 0), p: a.p + (+f.p || 0), c: a.c + (+f.c || 0), f: a.f + (+f.f || 0) }), { kcal: 0, p: 0, c: 0, f: 0 }); if (DEBUG.fake && !list.length) return { list: [{ t: Date.now() - 4 * 36e5, name: 'Pasta pesto (sample)', kcal: 640, p: 22, c: 80, f: 24 }], sum: { kcal: 1640, p: 82, c: 190, f: 55 } }; return { list, sum }; }
 function singing() { try { const s = JSON.parse(localStorage.getItem('sing-course-v1')); const d = s && s.days && s.days[dayKey()]; return { done: !!(d && (d.n > 0 || d.s >= 60)), min: d ? Math.round((d.s || 0) / 60) : 0, known: !!s }; } catch (e) { return { done: false, known: false }; } }
 const sess = () => (S.sessions[dayKey()] = S.sessions[dayKey()] || {});
 

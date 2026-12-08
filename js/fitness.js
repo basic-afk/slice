@@ -21,7 +21,7 @@ export async function initFitness() {
   F.foods = F.foods || {}; F.meals = F.meals || []; F.workouts = F.workouts || []; F.routines = F.routines || [];
   F.weights = F.weights || {}; F.uses = F.uses || {}; F.removed = F.removed || []; F.custom = F.custom || {}; F.rev = F.rev || 0;
   if (F.active === undefined) F.active = null;
-  S.settings.fitness = Object.assign({ gym: 4, cardio: 2, addBack: 0.5, rest: 90, share: true, plan: { start: '2026-12-08', kg: 63, perWeek: 0.3, end: '2027-02-28' } }, S.settings.fitness || {});
+  S.settings.fitness = Object.assign({ gym: 4, cardio: 2, addBack: 0.5, rest: 90, dayStart: 6, share: true, plan: { start: '2026-12-08', kg: 63, perWeek: 0.3, end: '2027-02-28' } }, S.settings.fitness || {});
   const C = S.settings.calories;   // the old Slice defaults → the bulk plan from 8 December
   if (!F.targetsSet) { if (C.goal === 2400 && C.protein === 140 && C.carbs === 280 && C.fat === 80) Object.assign(C, NEW_TARGETS); F.targetsSet = true; }
   // routines and foods Claude adds to data/fitness.json
@@ -40,11 +40,13 @@ export async function initFitness() {
 }
 
 // ================= shared helpers =================
-const foodsOn = k => S.food.filter(f => dayKey(new Date(f.t)) === k).sort((a, b) => a.t - b.t);
+// A food day runs from 06:00 to 06:00 (setting), so dinner after midnight counts for the evening before.
+export const fitDay = (t = Date.now()) => dayKey(new Date(+t - (S.settings.fitness?.dayStart ?? 6) * 36e5));
+const foodsOn = k => S.food.filter(f => fitDay(f.t) === k).sort((a, b) => a.t - b.t);
 const sums = list => list.reduce((a, f) => ({ kcal: a.kcal + (+f.kcal || 0), p: a.p + (+f.p || 0), c: a.c + (+f.c || 0), f: a.f + (+f.f || 0) }), { kcal: 0, p: 0, c: 0, f: 0 });
-const workoutsOn = k => S.fit.workouts.filter(w => dayKey(new Date(w.t)) === k);
+const workoutsOn = k => S.fit.workouts.filter(w => fitDay(w.t) === k);
 const cardioKcal = k => workoutsOn(k).filter(w => w.kind === 'cardio').reduce((a, w) => a + (+w.cardio?.kcal || 0), 0);
-export const dayTarget = (k = dayKey()) => (+S.settings.calories.goal || 2880) + r0(cardioKcal(k) * (+S.settings.fitness?.addBack || 0));
+export const dayTarget = (k = fitDay()) => (+S.settings.calories.goal || 2880) + r0(cardioKcal(k) * (+S.settings.fitness?.addBack || 0));
 function weekStart(d = new Date()) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
 const keyAdd = (k, n) => { const d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return dayKey(d); };
 function weekCounts() { const ws = weekStart().getTime(); const w = S.fit.workouts.filter(x => x.t >= ws); return { gym: w.filter(x => x.kind === 'gym').length, cardio: w.filter(x => x.kind === 'cardio').length }; }
@@ -104,8 +106,8 @@ const rerender = () => { if (CUR.el && CUR.el.isConnected && document.body.class
 
 // ================= FOOD =================
 let dayOff = 0;  // 0 = today, -1 = yesterday …
-const viewKey = () => keyAdd(dayKey(), dayOff);
-const entryTime = () => { if (!dayOff) return Date.now(); const d = new Date(viewKey() + 'T12:00'); const n = new Date(); d.setHours(n.getHours(), n.getMinutes()); return d.getTime(); };
+const viewKey = () => keyAdd(fitDay(), dayOff);
+const entryTime = () => Date.now() + dayOff * DAY;   // same clock time on the day shown
 function ring(frac, over) {
   const R = 52, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, frac));
   return `<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--edge)" stroke-width="11"/>${f > 0 ? `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${over ? '#ef4444' : '#E8590C'}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/>` : ''}</svg>`;
@@ -147,7 +149,7 @@ function foodTab(b) {
   $('fMine').onclick = mineSheet;
 }
 function weekChart() {
-  const tk = dayKey(), days = [...Array(7)].map((_, i) => { const k = keyAdd(tk, i - 6), s = sums(foodsOn(k)); return { k, ...s, t: dayTarget(k) }; });
+  const tk = fitDay(), days = [...Array(7)].map((_, i) => { const k = keyAdd(tk, i - 6), s = sums(foodsOn(k)); return { k, ...s, t: dayTarget(k) }; });
   const logged = days.filter(d => d.kcal > 0), max = Math.max(...days.map(d => Math.max(d.kcal, d.t))) * 1.05, H = 110;
   const avg = logged.length ? logged.reduce((a, d) => a + d.kcal, 0) / logged.length : 0, avgP = logged.length ? logged.reduce((a, d) => a + d.p, 0) / logged.length : 0;
   return `<div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">Last 7 days<span>${logged.length ? `avg ${r0(avg)} kcal · ${r0(avgP)} g protein` : ''}</span></span>
@@ -397,7 +399,7 @@ function suggestion(name, target) {
 }
 function gymTab(b) {
   const wc = weekCounts(), G = S.settings.fitness, ws = weekStart(), tk = dayKey();
-  const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); const k = dayKey(d), w = workoutsOn(k); return { k, gym: w.some(x => x.kind === 'gym'), cardio: w.some(x => x.kind === 'cardio') }; });
+  const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); const k = dayKey(d), w = S.fit.workouts.filter(x => dayKey(new Date(x.t)) === k); return { k, gym: w.some(x => x.kind === 'gym'), cardio: w.some(x => x.kind === 'cardio') }; });
   const hist = [...S.fit.workouts].sort((a, b) => b.t - a.t);
   const lastOf = r => { const w = hist.find(x => x.routine === r.id); return w ? new Date(w.t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : 'not done yet'; };
   const nextR = (() => { const last = hist.find(x => x.kind === 'gym' && x.routine); if (!last) return S.fit.routines[0]?.id; const i = S.fit.routines.findIndex(r => r.id === last.routine); return S.fit.routines[(i + 1) % S.fit.routines.length]?.id; })();
@@ -582,7 +584,7 @@ function progressTab(b) {
   else if (rate < .15) { verdict = `<b>Gaining ${r1(rate)} kg a week: a bit slow.</b> Eat about 150 kcal more a day.`; fix = 150; }
   else if (rate > .5) { verdict = `<b>Gaining ${r1(rate)} kg a week: faster than needed.</b> More of it is fat. Eat about 150 kcal less a day.`; fix = -150; }
   else verdict = `<b>Gaining ${r1(rate)} kg a week: on track.</b> Keep going.`;
-  const last7 = [...Array(7)].map((_, i) => keyAdd(tk, -i - 1)).map(k => sums(foodsOn(k))).filter(s => s.kcal > 0), wc = weekCounts();
+  const last7 = [...Array(7)].map((_, i) => keyAdd(fitDay(), -i - 1)).map(k => sums(foodsOn(k))).filter(s => s.kcal > 0), wc = weekCounts();
   b.innerHTML = `
     <div class="glass card"><span class="lbl">Weigh-in · ${S.fit.weights[tk] ? 'saved today' : 'today'}</span>
       <div class="wstep"><button type="button" class="plain" data-wd="-0.1">−</button><input id="wIn" inputmode="decimal" value="${kgTxt(S.fit.weights[tk] || lastWeight())}" aria-label="Weight in kg"><span>kg</span><button type="button" class="plain" data-wd="0.1">+</button></div>
@@ -598,6 +600,7 @@ function progressTab(b) {
     <h3>Daily targets</h3><div class="glass list">
       ${[['Calories (kcal)', 'goal'], ['Protein (g)', 'protein'], ['Carbs (g)', 'carbs'], ['Fat (g)', 'fat']].map(([n, k]) => `<label class="set"><span>${n}</span><input data-tg="${k}" inputmode="decimal" value="${C[k]}"></label>`).join('')}
       <label class="set"><span>Eat back cardio<small>Part of the cardio calories added to that day's target</small></span><select id="tgAdd">${[[0, 'None'], [.5, 'Half'], [1, 'All']].map(([v, n]) => `<option value="${v}"${+G.addBack === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="set"><span>New food day starts at<small>Food after midnight counts for the day before, until this time</small></span><select id="tgDay">${[0, 3, 4, 5, 6, 7].map(h => `<option value="${h}"${(G.dayStart ?? 6) === h ? ' selected' : ''}>${String(h).padStart(2, '0')}:00${h === 0 ? ' (midnight)' : ''}</option>`).join('')}</select></label>
       <label class="set"><span>Gym days a week</span><input data-tf="gym" inputmode="numeric" value="${G.gym}"></label>
       <label class="set"><span>Cardio a week</span><input data-tf="cardio" inputmode="numeric" value="${G.cardio}"></label>
       <label class="set"><span>Rest timer (seconds)</span><input data-tf="rest" inputmode="numeric" value="${G.rest}"></label>
@@ -614,6 +617,7 @@ function progressTab(b) {
   b.querySelectorAll('[data-tf]').forEach(x => x.onchange = () => { G[x.dataset.tf] = Math.max(0, r0(num(x.value))); save(); });
   b.querySelectorAll('[data-tp]').forEach(x => x.onchange = () => { P[x.dataset.tp] = x.type === 'date' ? x.value : num(x.value); save(); rerender(); });
   $('tgAdd').onchange = e => { G.addBack = +e.target.value; save(); };
+  $('tgDay').onchange = e => { G.dayStart = +e.target.value; save(); note('Food day now starts at ' + String(G.dayStart).padStart(2, '0') + ':00'); };
   $('pShare').onchange = e => { G.share = e.target.checked; save(); };
   $('pCopy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); note('Copied. Paste it in a Claude chat.'); } catch (e) { note('Could not copy'); } };
 }
@@ -636,22 +640,22 @@ function weightChart(planAt) {
 
 // ================= home screen + Claude =================
 export function fitnessHome() {
-  const tk = dayKey(), wc = weekCounts();
+  const tk = fitDay(), wc = weekCounts();
   const today = workoutsOn(tk).map(w => ({ t: hm(new Date(w.t)), h: w.kind === 'gym' ? `${w.name} · ${plural(w.ex.reduce((a, e) => a + e.sets.length, 0), 'set')}` : `${w.name} · ${w.cardio.min} min · ${r0(w.cardio.kcal)} kcal`, s: w.kind === 'gym' ? 'Gym' : 'Cardio', go: 'fitness/gym', tick: 1 }));
   if (S.fit.active) today.push({ t: hm(new Date(S.fit.active.start)), h: S.fit.active.name + ' · in progress', s: 'Gym', go: 'fitness/gym' });
   return { today, line: `Gym ${wc.gym}/${S.settings.fitness.gym} · cardio ${wc.cardio}/${S.settings.fitness.cardio}`, target: dayTarget(tk) };
 }
 function exportData() {
-  const tk = dayKey(), days = [...Array(30)].map((_, i) => keyAdd(tk, -i));
+  const tk = fitDay(), days = [...Array(30)].map((_, i) => keyAdd(tk, -i));
   return {
     targets: { ...S.settings.calories, cardioEatBack: S.settings.fitness.addBack }, plan: S.settings.fitness.plan, weights: S.fit.weights,
     food: days.map(k => { const l = foodsOn(k); if (!l.length) return null; const s = sums(l); return { date: k, kcal: r0(s.kcal), protein: r0(s.p), carbs: r0(s.c), fat: r0(s.f), items: l.map(f => `${f.name}${f.qty ? ' (' + f.qty + ')' : ''} ${r0(f.kcal)}`) }; }).filter(Boolean),
-    workouts: S.fit.workouts.filter(w => w.t > Date.now() - 60 * DAY).map(w => w.kind === 'gym' ? { date: dayKey(new Date(w.t)), name: w.name, exercises: w.ex.map(e => e.name + ': ' + e.sets.map(s => fmtSet(s, exInfo(e.name).t)).join(', ')) } : { date: dayKey(new Date(w.t)), cardio: w.name, min: w.cardio.min, km: w.cardio.km || undefined, effort: EFFORT[w.cardio.effort], kcal: r0(w.cardio.kcal) }),
+    workouts: S.fit.workouts.filter(w => w.t > Date.now() - 60 * DAY).map(w => w.kind === 'gym' ? { date: fitDay(w.t), name: w.name, exercises: w.ex.map(e => e.name + ': ' + e.sets.map(s => fmtSet(s, exInfo(e.name).t)).join(', ')) } : { date: fitDay(w.t), cardio: w.name, min: w.cardio.min, km: w.cardio.km || undefined, effort: EFFORT[w.cardio.effort], kcal: r0(w.cardio.kcal) }),
     routines: S.fit.routines.map(r => ({ name: r.name, exercises: r.ex.map(e => `${e.name} ${e.sets}×${e.reps}`) }))
   };
 }
 function summaryText() {
-  const x = exportData(), C = x.targets, tk = dayKey(), wk = x.food.filter(d => d.date >= keyAdd(tk, -7));
+  const x = exportData(), C = x.targets, tk = fitDay(), wk = x.food.filter(d => d.date >= keyAdd(tk, -7));
   let t = `Slice fitness summary, ${tk}\nTargets: ${C.goal} kcal, protein ${C.protein} g, carbs ${C.carbs} g, fat ${C.fat} g\nPlan: ${x.plan.kg} kg on ${x.plan.start}, +${x.plan.perWeek} kg/week until ${x.plan.end}\n\nFood (last 7 days):\n`;
   t += wk.map(d => `- ${d.date}: ${d.kcal} kcal, P ${d.protein} C ${d.carbs} F ${d.fat} — ${d.items.join('; ')}`).join('\n') || '- nothing logged';
   const ws = Object.entries(x.weights).filter(([k]) => k >= keyAdd(tk, -21)); t += `\n\nWeight (last 3 weeks): ${ws.map(([k, v]) => k.slice(5) + ' ' + v).join(', ') || 'no weigh-ins'}`;

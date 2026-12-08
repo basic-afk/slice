@@ -1,11 +1,12 @@
 {
-  "rev": 18,
+  "rev": 19,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 19)",
+      "title": "To test (builds 6 to 20)",
       "items": [
+        "Build 20: food after midnight counts for the evening before, until 06:00 (change it in Fitness → Progress → New food day starts at)",
         "Build 19: in any Claude chat, say what you ate and “send to Slice”: it shows up in Fitness within 5 min (after the Apps Script update)",
         "Build 18: open Apps, go back Home: scrolling works straight away",
         "Build 17: Fitness tab (menu): Food, Gym and Progress at the top",
