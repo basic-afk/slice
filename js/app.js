@@ -5,7 +5,7 @@ import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 import { renderFitness, initFitness, fitnessHome, dayTarget } from './fitness.js';
 
-export const BUILD = 17;
+export const BUILD = 18;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -47,11 +47,15 @@ function route() {
   if (id === 'calories') { id = 'fitness'; sub = 'food'; }              // Calories now lives inside Fitness
   const s = SECTIONS.find(x => x.id === id) || SECTIONS[0];
   document.body.classList.toggle('panel', s.id !== 'home');
-  if (s.id === 'home') { renderHome(); return; }
+  window.scrollTo(0, 0);                                                // iOS can scroll the whole page under a short section (Apps) → home then ignores swipes
+  if (s.id === 'home') { renderHome(); wakeScroll(); return; }
   $('pNum').textContent = String(SECTIONS.indexOf(s) + 1).padStart(2, '0'); $('pTitle').textContent = sub === 'history' ? 'History' : sub ? SETTINGS_CATS.find(c => c.id === sub)?.name || s.name : s.name; $('pAct').innerHTML = '';
   panel.dataset.section = s.id; panel.classList.toggle('notes-light', s.id === 'notes' && S.settings.notes.light);
   RENDER[s.id]($('pBody'), sub); $('pBody').scrollTop = 0;
 }
+// build 18: iOS sometimes leaves the home scroller "dead" after it was hidden behind a section → switch its scrolling off and on again
+function wakeScroll() { const a = $('app'); if (!a) return; const y = a.scrollTop; a.style.overflowY = 'hidden';
+  requestAnimationFrame(() => requestAnimationFrame(() => { a.style.overflowY = ''; a.scrollTop = y; })); }
 addEventListener('popstate', route);
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g || g.closest('#pBody [data-go-skip]')) return; e.preventDefault(); go(g.dataset.go); });
 

@@ -1,11 +1,12 @@
 {
-  "rev": 15,
+  "rev": 16,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 17)",
+      "title": "To test (builds 6 to 18)",
       "items": [
+        "Build 18: open Apps, go back Home: scrolling works straight away",
         "Build 17: Fitness tab (menu): Food, Gym and Progress at the top",
         "Food: Photo, Scan, Search, Say it, Number buttons",
         "Food: Search finds common foods without typing much (egg, rice, skyr…), tap ½ / 1 / 2 portions",

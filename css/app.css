@@ -39,7 +39,7 @@ body.panel #tab{z-index:21}
 .p-head small{font-size:12px;font-weight:700;color:var(--cardsub)}
 .p-head>div{flex:1}
 .p-back{all:unset;cursor:pointer;font-size:40px;line-height:1;width:40px;height:44px;text-align:center;color:var(--card)}
-.p-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(env(safe-area-inset-bottom) + 90px);display:flex;flex-direction:column;gap:12px}
+.p-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 16px calc(env(safe-area-inset-bottom) + 90px);display:flex;flex-direction:column;gap:12px}
 .p-body>*{flex-shrink:0;width:100%;max-width:760px;margin-left:auto;margin-right:auto}
 .p-body h3{margin:10px 4px 0;font-size:13px;font-weight:700;color:var(--cardsub);text-transform:uppercase;letter-spacing:.6px}
 .pad{padding:0 4px}
@@ -428,3 +428,7 @@ body.guard #app,body.guard #tab,body.guard #drawer{pointer-events:none}
 .pverd{margin:12px 0 0;font-size:15px;line-height:1.4}
 @media (max-width:370px){.fquick button{height:74px}.fquick button b{font-size:11px}.fring{width:100px;height:100px}.fring svg{width:100px;height:100px}}
 @media (min-width:760px){.fit-body{display:grid;grid-template-columns:1fr 1fr;align-items:start}.fit-body>.ftop,.fit-body>.fquick,.fit-body>.wkhead,.fit-body>.restpill{grid-column:1/-1}.rgrid{grid-template-columns:repeat(3,1fr)}}
+
+/* build 18: the page itself never scrolls (only #app and the sections do), so a short section like Apps can't drag it out of place */
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
