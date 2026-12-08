@@ -5,7 +5,7 @@ import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 import { renderFitness, initFitness, fitnessHome, dayTarget, refreshInbox, fitDay } from './fitness.js';
 
-export const BUILD = 23;
+export const BUILD = 24;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);

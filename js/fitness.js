@@ -431,7 +431,9 @@ function gymTab(b) {
       <div class="wkdays">${days.map((d, i) => `<div class="${d.k === tk ? 'today' : ''}"><span>${'MTWTFSS'[i]}</span><i class="${d.gym ? 'g' : ''}">${d.gym ? icon('dumbbell', 16) : ''}</i><i class="${d.cardio ? 'c' : ''}">${d.cardio ? icon('run', 16) : ''}</i></div>`).join('')}</div>
       <div class="meter thin"><i style="width:${Math.min(100, wc.gym / G.gym * 100)}%"></i></div></div>
     <div class="glass card"><span class="lbl">Start a workout</span>
-      <div class="rgrid">${main.map(r => `<button type="button" class="rbtn${r.id === nextR ? ' next' : ''}" data-r="${r.id}"><b>${esc(r.name)}</b><small>${r.ex.length} exercises · ${lastOf(r)}</small>${r.id === nextR ? '<em>Next up</em>' : ''}</button>`).join('')}
+      <div class="eqrow lenrow" role="group" aria-label="Workout length"><button type="button" data-len="full" aria-pressed="${!isShort()}">Full</button><button type="button" data-len="short" aria-pressed="${isShort()}">Short</button></div>
+      <p class="sub" style="margin:6px 0 10px">${isShort() ? 'Short: only Intense and Medium (2 sets). No warm-up, light or abs.' : 'Full: every exercise, Abs circuit added at the end.'}</p>
+      <div class="rgrid">${main.map(r => `<button type="button" class="rbtn${r.id === nextR ? ' next' : ''}" data-r="${r.id}"><b>${esc(r.name)}${isShort() ? ' · short' : ''}</b><small>${isShort() ? shortEx(r).length + ' exercises · ' + shortEx(r).reduce((a, e) => a + (e.sets || 3), 0) + ' sets' : r.ex.length + ' exercises'} · ${lastOf(r)}</small>${r.id === nextR ? '<em>Next up</em>' : ''}</button>`).join('')}
         <button type="button" class="rbtn ghost" data-r=""><b>Empty workout</b><small>Add exercises as you go</small></button></div>
       ${addons.length ? `<div class="chips" style="margin-top:8px">${addons.map(r => `<button type="button" data-r="${r.id}">${esc(r.name)} on its own</button>`).join('')}</div>` : ''}
       <button class="go wide" id="gCardio">${icon('run', 18)}&nbsp;Log cardio</button>
@@ -441,6 +443,7 @@ function gymTab(b) {
       <span class="txr-a"><b>${w.kind === 'gym' ? (w.end ? r0((w.end - w.t) / 6e4) + "'" : '') : r0(w.cardio.kcal)}</b><small>${w.kind === 'gym' ? (w.end ? 'min' : '') : 'kcal'}</small></span></button>`).join('') || '<p class="sub">No workouts yet. Pick one above.</p>'}</div>
     ${exNames.length ? `<div class="glass card"><span class="lbl">Exercise progress</span><div class="chips">${exNames.map(n => `<button type="button" data-ex="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>` : ''}`;
   b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => startWorkout(S.fit.routines.find(r => r.id === x.dataset.r)));
+  b.querySelectorAll('[data-len]').forEach(x => x.onclick = () => { S.settings.fitness.short = x.dataset.len === 'short'; save(); rerender(); });
   $('gCardio').onclick = () => cardioSheet();
   $('gRout').onclick = routinesSheet;
   b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => workoutSheet(S.fit.workouts.find(w => w.id === x.dataset.w)));
@@ -453,11 +456,16 @@ function setsFor(name, target, eq) {
 }
 const routineEx = name => { for (const r of S.fit.routines) { const x = r.ex.find(e => e.name === name); if (x) return x; } return null; };
 function addAddon(r) { const A = S.fit.active; for (const e of r.ex) A.ex.push({ equip: exInfo(e.name).t === 'w' ? guessEq(e.name) : '', name: e.name, target: { sets: e.sets, reps: e.reps }, effort: e.effort, note: e.note, circuit: !!r.circuit, sets: setsFor(e.name, e) }); save(); rerender(); }
+// Short workout: Intense exercises as planned, Medium ones with 2 sets, no warm-up / light. Full workout: everything + the Abs circuit.
+function shortEx(r) { return r.ex.filter(e => !e.effort || /intense|medium/.test(e.effort)).map(e => !e.effort || /intense/.test(e.effort) ? e : { ...e, sets: Math.min(2, e.sets || 2), short: true }); }
+const isShort = () => !!(S.settings.fitness && S.settings.fitness.short);
 function startWorkout(r, from) {
-  const src = from ? from.ex.map(e => ({ name: e.name, sets: e.sets.length, reps: Math.max(...e.sets.map(s => num(s.r))) })) : (r ? r.ex : []);
-  S.fit.active = { id: uid(), start: Date.now(), name: from ? from.name : r ? r.name : 'Workout', routine: from ? from.routine || '' : r ? r.id : '',
+  const short = !from && r && !r.addon && isShort();
+  const src = from ? from.ex.map(e => ({ name: e.name, sets: e.sets.length, reps: Math.max(...e.sets.map(s => num(s.r))) })) : (r ? (short ? shortEx(r) : r.ex) : []);
+  S.fit.active = { id: uid(), start: Date.now(), short, name: from ? from.name : r ? r.name + (short ? ' (short)' : '') : 'Workout', routine: from ? from.routine || '' : r ? r.id : '',
     ex: src.map(e => ({ name: e.name, equip: exInfo(e.name).t === 'w' ? (from ? eqOf(from.ex.find(x => x.name === e.name), e.name) : guessEq(e.name)) : '', target: { sets: e.sets, reps: e.reps }, effort: e.effort || routineEx(e.name)?.effort || '', note: e.note || routineEx(e.name)?.note || '', circuit: !!(r && r.circuit),
-      sets: from ? work(from.ex.find(x => x.name === e.name).sets).map(s => ({ r: s.r, w: s.w, done: false })) : setsFor(e.name, e) })) };
+      sets: from ? work(from.ex.find(x => x.name === e.name).sets).map(s => ({ r: s.r, w: s.w, done: false })) : (e.short ? setsFor(e.name, e).slice(0, e.sets) : setsFor(e.name, e)) })) };
+  if (r && !r.addon && !from && !short) { const abs = S.fit.routines.find(x => x.addon); if (abs) for (const e of abs.ex) S.fit.active.ex.push({ equip: exInfo(e.name).t === 'w' ? guessEq(e.name) : '', name: e.name, target: { sets: e.sets, reps: e.reps }, effort: e.effort, note: e.note, circuit: !!abs.circuit, sets: setsFor(e.name, e) }); }
   save(); closeSheet(); if (location.hash !== '#/fitness/gym') history.pushState(null, '', '#/fitness/gym'); CUR.sub = 'gym'; rerender();
 }
 let restEnd = 0, tick = null;
