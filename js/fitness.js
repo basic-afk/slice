@@ -664,7 +664,8 @@ export function fitnessHome() {
   const tk = fitDay(), wc = weekCounts();
   const today = workoutsOn(tk).map(w => ({ t: hm(new Date(w.t)), h: w.kind === 'gym' ? `${w.name} · ${plural(w.ex.reduce((a, e) => a + e.sets.length, 0), 'set')}` : `${w.name} · ${w.cardio.min} min · ${r0(w.cardio.kcal)} kcal`, s: w.kind === 'gym' ? 'Gym' : 'Cardio', go: 'fitness/gym', tick: 1 }));
   if (S.fit.active) today.push({ t: hm(new Date(S.fit.active.start)), h: S.fit.active.name + ' · in progress', s: 'Gym', go: 'fitness/gym' });
-  return { today, line: `Gym ${wc.gym}/${S.settings.fitness.gym} · cardio ${wc.cardio}/${S.settings.fitness.cardio}`, target: dayTarget(tk) };
+  const A = S.fit.active, active = A ? { name: A.name || 'Workout', min: Math.max(0, Math.floor((Date.now() - A.start) / 6e4)), done: A.ex.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0), all: A.ex.reduce((a, e) => a + e.sets.length, 0) } : null;
+  return { active, today, line: `Gym ${wc.gym}/${S.settings.fitness.gym} · cardio ${wc.cardio}/${S.settings.fitness.cardio}`, target: dayTarget(tk) };
 }
 function exportData() {
   const tk = fitDay(), days = [...Array(30)].map((_, i) => keyAdd(tk, -i));

@@ -5,7 +5,7 @@ import * as Tiles from './tiles.js';
 import { icon, wxIcon } from './icons.js';
 import { renderFitness, initFitness, fitnessHome, dayTarget, refreshInbox, fitDay } from './fitness.js';
 
-export const BUILD = 21;
+export const BUILD = 22;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -128,7 +128,8 @@ function renderHome() {
   if (bal != null) { const [a, b] = bal.toFixed(2).split('.'); document.querySelectorAll('#balMain .f, #balMain .s').forEach(e => e.textContent = '€' + a); document.querySelectorAll('#balCents .f, #balCents .s').forEach(e => e.textContent = '.' + b); }
   $('balSub').textContent = m.sample ? 'Revolut · sample until the sheet is connected' : 'Revolut · updated ' + (m.rows[0] ? new Date(m.rows[0].t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '');
   // calories
-  const FH = fitnessHome(), goal = FH.target; $('calBig').textContent = Math.round(F.sum.kcal); $('calSub').textContent = 'of ' + goal + ' kcal';
+  const FH = fitnessHome(), goal = FH.target;
+  { const g = $('gymNow'), A = FH.active; g.hidden = !A; if (A) g.innerHTML = `<span class="gn-ic">${icon('dumbbell', 22)}</span><span class="gn-m"><b>${esc(A.name)} in progress</b><small>${A.min} min · ${A.done}/${A.all} sets done</small></span><span class="gn-go">Continue ›</span>`; } $('calBig').textContent = Math.round(F.sum.kcal); $('calSub').textContent = 'of ' + goal + ' kcal';
   $('calLeft').textContent = F.sum.kcal <= goal ? Math.round(goal - F.sum.kcal) + ' to go' : Math.round(F.sum.kcal - goal) + ' over';
   // sessions
   const cord = !!sess().cordel;

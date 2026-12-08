@@ -439,3 +439,10 @@ body{position:fixed;inset:0;width:100%}
 .setrow.drop>span:first-child{color:#E8590C}
 .setrow.drop input{border-style:dashed!important}
 .rerow{grid-template-columns:1fr 64px 64px 30px}.rerow select{grid-column:1/-1;width:100%;min-height:40px}
+/* build 22: jump back into an open workout */
+.gymnow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:22px;background:#E8590C!important;color:#fff;box-shadow:0 8px 24px rgba(232,89,12,.35)}
+.gymnow[hidden]{display:none}
+.gn-ic{width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none}
+.gn-m{flex:1;display:flex;flex-direction:column;min-width:0}.gn-m b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gn-m small{font-size:13px;opacity:.85}
+.gn-go{font-weight:800;font-size:15px;white-space:nowrap}
+.gymnow:active{transform:scale(.98)}
