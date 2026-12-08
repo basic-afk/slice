@@ -1,11 +1,12 @@
 {
-  "rev": 21,
+  "rev": 22,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 22)",
+      "title": "To test (builds 6 to 23)",
       "items": [
+        "Build 23: Machine / Weighted machine / Weights on every weight exercise (remembered, tracked separately) · orange ↓ on any set adds a drop set right after it, × removes it",
         "Build 22: with a workout open, an orange “… in progress · Continue” bar shows at the top of Home and jumps straight back to it",
         "Build 21: Gym routines are now Push, Pull, Legs, Upper, Lower (5 a week) with effort tags, + Drop set button, + Abs circuit in every workout",
         "Build 20: food after midnight counts for the evening before, until 06:00 (change it in Fitness → Progress → New food day starts at)",
