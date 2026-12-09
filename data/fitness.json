@@ -1,68 +1,393 @@
 {
-  "rev": 2,
-  "updated": "2026-12-09",
+  "rev": 3,
+  "updated": "2026-12-10",
   "about": "Claude can update this file: routines and foods here are added to Slice → Fitness the next time it opens. Your own edits and deletions are kept. effort: warmup / light / medium / intense (or two joined with /). Intense = max effort + drop sets, medium = good effort, drop set optional, light = lower weight, full range, feel the muscle.",
-  "settings": { "gymPerWeek": 5 },
-  "remove": ["upper-a", "lower-a", "upper-b", "lower-b"],
+  "settings": {
+    "gymPerWeek": 5,
+    "rev": 2
+  },
+  "remove": [
+    "upper-a",
+    "lower-a",
+    "upper-b",
+    "lower-b"
+  ],
   "routines": [
-    { "key": "push", "name": "Push", "exercises": [
-      { "name": "Push-up", "sets": 2, "reps": 10, "effort": "warmup" },
-      { "name": "Band external rotation", "sets": 2, "reps": 15, "effort": "warmup", "note": "Rotator cuff: elbow tucked at your side, rotate the hand out slowly" },
-      { "name": "Band pull-apart", "sets": 2, "reps": 15, "effort": "warmup", "note": "Shoulder blades together, arms straight" },
-      { "name": "Bench press", "sets": 3, "reps": 8, "effort": "intense" },
-      { "name": "Shoulder press", "sets": 3, "reps": 10, "effort": "medium/light", "note": "Shoulder is a bit injured: stop the set if it hurts, never push through pain" },
-      { "name": "Overhead triceps extension", "sets": 3, "reps": 10, "effort": "intense" },
-      { "name": "Chest press machine", "sets": 3, "reps": 10, "effort": "medium" },
-      { "name": "Triceps pushdown", "sets": 3, "reps": 10, "effort": "medium" },
-      { "name": "Lateral raise", "sets": 3, "reps": 12, "effort": "light" },
-      { "name": "Chest fly", "sets": 3, "reps": 12, "effort": "light" },
-      { "name": "Face pull", "sets": 3, "reps": 15, "effort": "light", "note": "Shoulder strengthening: pull to your face, thumbs end pointing back" }
-    ] },
-    { "key": "pull", "name": "Pull", "exercises": [
-      { "name": "Pull-up", "sets": 2, "reps": 8, "effort": "warmup" },
-      { "name": "Lat pulldown", "sets": 3, "reps": 8, "effort": "intense" },
-      { "name": "Hammer curl", "sets": 3, "reps": 10, "effort": "medium" },
-      { "name": "Close grip row", "sets": 3, "reps": 10, "effort": "medium" },
-      { "name": "Cable biceps curl", "sets": 3, "reps": 10, "effort": "intense" },
-      { "name": "Lat pullover", "sets": 3, "reps": 12, "effort": "light" },
-      { "name": "Cable wrist curl (palms up)", "sets": 3, "reps": 15, "effort": "medium/intense" },
-      { "name": "Cable wrist curl (palms down)", "sets": 3, "reps": 15, "effort": "medium/intense" },
-      { "name": "Supination", "sets": 3, "reps": 12, "effort": "medium" }
-    ] },
-    { "key": "legs", "name": "Legs", "exercises": [
-      { "name": "Squat", "sets": 3, "reps": 8, "effort": "warmup/medium" },
-      { "name": "Leg press", "sets": 3, "reps": 10, "effort": "intense" },
-      { "name": "Leg curl", "sets": 3, "reps": 10, "effort": "medium" },
-      { "name": "Leg extension", "sets": 3, "reps": 10, "effort": "intense" },
-      { "name": "Hip abduction", "sets": 3, "reps": 15, "effort": "light", "note": "Legs open" },
-      { "name": "Hip adduction", "sets": 3, "reps": 15, "effort": "light", "note": "Legs close" },
-      { "name": "Calf raise", "sets": 3, "reps": 12, "effort": "medium/intense" }
-    ] },
-    { "key": "upper", "name": "Upper", "exercises": [
-      { "name": "Band external rotation", "sets": 2, "reps": 15, "effort": "warmup" },
-      { "name": "Band pull-apart", "sets": 2, "reps": 15, "effort": "warmup" },
-      { "name": "Incline dumbbell press", "sets": 3, "reps": 8, "effort": "intense", "note": "Upper chest, easier on the shoulder than overhead pressing" },
-      { "name": "Machine row", "sets": 3, "reps": 8, "effort": "intense", "note": "Chest on the pad, pull elbows back" },
-      { "name": "Pull-up", "sets": 3, "reps": 8, "effort": "medium", "note": "Add weight when you get 10+ clean reps" },
-      { "name": "Dumbbell bench press", "sets": 2, "reps": 10, "effort": "medium" },
-      { "name": "Lateral raise", "sets": 3, "reps": 12, "effort": "medium" },
-      { "name": "Face pull", "sets": 3, "reps": 15, "effort": "medium" },
-      { "name": "Barbell curl", "sets": 2, "reps": 10, "effort": "medium" },
-      { "name": "Skull crusher", "sets": 2, "reps": 10, "effort": "medium" }
-    ] },
-    { "key": "lower", "name": "Lower", "exercises": [
-      { "name": "Romanian deadlift", "sets": 3, "reps": 8, "effort": "intense", "note": "Hips back, slight knee bend, feel the hamstrings" },
-      { "name": "Bulgarian split squat", "sets": 3, "reps": 10, "effort": "medium", "note": "Reps per leg" },
-      { "name": "Hip thrust", "sets": 3, "reps": 10, "effort": "intense" },
-      { "name": "Leg curl", "sets": 3, "reps": 12, "effort": "medium" },
-      { "name": "Leg extension", "sets": 3, "reps": 12, "effort": "medium" },
-      { "name": "Calf raise", "sets": 3, "reps": 12, "effort": "intense" }
-    ] },
-    { "key": "abs", "name": "Abs circuit", "addon": true, "circuit": true, "exercises": [
-      { "name": "Sit-up", "sets": 3, "reps": 15, "effort": "intense", "note": "Circuit: one set of each, then repeat 3 times, minimal rest" },
-      { "name": "Russian twist", "sets": 3, "reps": 20, "effort": "intense" },
-      { "name": "Leg raise", "sets": 3, "reps": 12, "effort": "medium/light" }
-    ] }
+    {
+      "key": "push",
+      "name": "Push",
+      "exercises": [
+        {
+          "name": "Push-up",
+          "sets": 2,
+          "reps": 10,
+          "effort": "warmup"
+        },
+        {
+          "name": "Band external rotation",
+          "sets": 2,
+          "reps": 15,
+          "effort": "warmup",
+          "note": "Rotator cuff: elbow tucked at your side, rotate the hand out slowly"
+        },
+        {
+          "name": "Band pull-apart",
+          "sets": 2,
+          "reps": 15,
+          "effort": "warmup",
+          "note": "Shoulder blades together, arms straight"
+        },
+        {
+          "name": "Bench press",
+          "sets": 3,
+          "reps": 8,
+          "effort": "intense"
+        },
+        {
+          "name": "Shoulder press",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium/light",
+          "note": "Shoulder is a bit injured: stop the set if it hurts, never push through pain"
+        },
+        {
+          "name": "Overhead triceps extension",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Chest press machine",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Triceps pushdown",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Lateral raise",
+          "sets": 3,
+          "reps": 12,
+          "effort": "light"
+        },
+        {
+          "name": "Chest fly",
+          "sets": 3,
+          "reps": 12,
+          "effort": "light"
+        },
+        {
+          "name": "Face pull",
+          "sets": 3,
+          "reps": 15,
+          "effort": "light",
+          "note": "Shoulder strengthening: pull to your face, thumbs end pointing back"
+        }
+      ]
+    },
+    {
+      "key": "pull",
+      "name": "Pull",
+      "exercises": [
+        {
+          "name": "Pull-up",
+          "sets": 2,
+          "reps": 8,
+          "effort": "warmup"
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 3,
+          "reps": 8,
+          "effort": "intense"
+        },
+        {
+          "name": "Hammer curl",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Close grip row",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Cable biceps curl",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Lat pullover",
+          "sets": 3,
+          "reps": 12,
+          "effort": "light"
+        },
+        {
+          "name": "Cable wrist curl (palms up)",
+          "sets": 3,
+          "reps": 15,
+          "effort": "medium/intense"
+        },
+        {
+          "name": "Cable wrist curl (palms down)",
+          "sets": 3,
+          "reps": 15,
+          "effort": "medium/intense"
+        },
+        {
+          "name": "Supination",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium"
+        }
+      ]
+    },
+    {
+      "key": "legs",
+      "name": "Legs",
+      "exercises": [
+        {
+          "name": "Squat",
+          "sets": 3,
+          "reps": 8,
+          "effort": "warmup/medium"
+        },
+        {
+          "name": "Leg press",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Leg curl",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Hip abduction",
+          "sets": 3,
+          "reps": 15,
+          "effort": "light",
+          "note": "Legs open"
+        },
+        {
+          "name": "Hip adduction",
+          "sets": 3,
+          "reps": 15,
+          "effort": "light",
+          "note": "Legs close"
+        },
+        {
+          "name": "Calf raise",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium/intense"
+        }
+      ]
+    },
+    {
+      "key": "upper",
+      "name": "Upper",
+      "exercises": [
+        {
+          "name": "Band external rotation",
+          "sets": 2,
+          "reps": 15,
+          "effort": "warmup"
+        },
+        {
+          "name": "Band pull-apart",
+          "sets": 2,
+          "reps": 15,
+          "effort": "warmup"
+        },
+        {
+          "name": "Incline dumbbell press",
+          "sets": 3,
+          "reps": 8,
+          "effort": "intense",
+          "note": "Upper chest, easier on the shoulder than overhead pressing"
+        },
+        {
+          "name": "Machine row",
+          "sets": 3,
+          "reps": 8,
+          "effort": "intense",
+          "note": "Chest on the pad, pull elbows back"
+        },
+        {
+          "name": "Pull-up",
+          "sets": 3,
+          "reps": 8,
+          "effort": "medium",
+          "note": "Add weight when you get 10+ clean reps"
+        },
+        {
+          "name": "Dumbbell bench press",
+          "sets": 2,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Lateral raise",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium"
+        },
+        {
+          "name": "Face pull",
+          "sets": 3,
+          "reps": 15,
+          "effort": "medium"
+        },
+        {
+          "name": "Barbell curl",
+          "sets": 2,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Skull crusher",
+          "sets": 2,
+          "reps": 10,
+          "effort": "medium"
+        }
+      ]
+    },
+    {
+      "key": "lower",
+      "name": "Lower",
+      "exercises": [
+        {
+          "name": "Romanian deadlift",
+          "sets": 3,
+          "reps": 8,
+          "effort": "intense",
+          "note": "Hips back, slight knee bend, feel the hamstrings"
+        },
+        {
+          "name": "Bulgarian split squat",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium",
+          "note": "Reps per leg"
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Leg curl",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium"
+        },
+        {
+          "name": "Calf raise",
+          "sets": 3,
+          "reps": 12,
+          "effort": "intense"
+        }
+      ]
+    },
+    {
+      "key": "abullah-upper",
+      "name": "Abullah upper",
+      "extra": true,
+      "exercises": [
+        {
+          "name": "Chest fly",
+          "sets": 2,
+          "reps": 10,
+          "equip": "m"
+        },
+        {
+          "name": "Incline chest press machine",
+          "sets": 1,
+          "reps": 10,
+          "equip": "m"
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 2,
+          "reps": 10,
+          "equip": "m"
+        },
+        {
+          "name": "Machine row",
+          "sets": 2,
+          "reps": 10,
+          "equip": "m"
+        },
+        {
+          "name": "Biceps curl machine",
+          "sets": 2,
+          "reps": 10,
+          "equip": "m"
+        },
+        {
+          "name": "Triceps pushdown",
+          "sets": 2,
+          "reps": 10,
+          "equip": "m"
+        },
+        {
+          "name": "Lateral raise machine",
+          "sets": 2,
+          "reps": 10,
+          "equip": "m"
+        }
+      ]
+    },
+    {
+      "key": "abs",
+      "name": "Abs circuit",
+      "addon": true,
+      "circuit": true,
+      "exercises": [
+        {
+          "name": "Sit-up",
+          "sets": 3,
+          "reps": 15,
+          "effort": "intense",
+          "note": "Circuit: one set of each, then repeat 3 times, minimal rest"
+        },
+        {
+          "name": "Russian twist",
+          "sets": 3,
+          "reps": 20,
+          "effort": "intense"
+        },
+        {
+          "name": "Leg raise",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium/light"
+        }
+      ]
+    }
   ],
   "foods": []
 }

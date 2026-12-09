@@ -117,6 +117,7 @@ const E = [
   ['Forearms', 'Cable wrist curl (palms up)', 'w'], ['Forearms', 'Cable wrist curl (palms down)', 'w'], ['Forearms', 'Supination', 'w'],
   ['Legs', 'Hip abduction', 'w'], ['Legs', 'Hip adduction', 'w'],
   ['Core', 'Sit-up', 'bw'], ['Core', 'Leg raise', 'bw'],
+  ['Chest', 'Incline chest press machine', 'w'], ['Arms', 'Biceps curl machine', 'w'], ['Shoulders', 'Lateral raise machine', 'w'],
   ['Core', 'Plank', 's'], ['Core', 'Hanging leg raise', 'bw'], ['Core', 'Cable crunch', 'w'], ['Core', 'Ab wheel', 'bw'], ['Core', 'Russian twist', 'bw']
 ];
 export const EXERCISES = E.map(([group, name, t]) => ({ group, name, t }));

@@ -30,11 +30,11 @@ export async function initFitness() {
     if (j.rev > F.rev) {
       for (const k of j.remove || []) F.routines = F.routines.filter(x => x.id !== 'c-' + k);
       for (const r of j.routines || []) { const id = 'c-' + r.key; if (F.removed.includes(id)) continue; const old = F.routines.find(x => x.id === id); if (old && old.edited && !r.replace) continue;
-        const x = { id, name: r.name, addon: !!r.addon, circuit: !!r.circuit, note: r.note || '', ex: r.exercises.map(e => ({ name: e.name, sets: e.sets || 3, reps: e.reps || 10, effort: e.effort || '', note: e.note || '' })), byClaude: true, edited: false };
+        const x = { id, name: r.name, extra: !!r.extra, addon: !!r.addon, circuit: !!r.circuit, note: r.note || '', ex: r.exercises.map(e => ({ name: e.name, sets: e.sets || 3, reps: e.reps || 10, effort: e.effort || '', note: e.note || '', ...(e.equip ? { equip: e.equip } : {}) })), byClaude: true, edited: false };
         if (old) Object.assign(old, x); else F.routines.push(x); }
       const order = (j.routines || []).map(r => 'c-' + r.key), pos = id => { const i = order.indexOf(id); return i < 0 ? 999 : i; };
       F.routines.sort((a, b) => pos(a.id) - pos(b.id));
-      if (j.settings && j.settings.gymPerWeek) S.settings.fitness = Object.assign(S.settings.fitness || {}, { gym: j.settings.gymPerWeek });
+      if (j.settings && j.settings.gymPerWeek && j.settings.rev === j.rev) S.settings.fitness = Object.assign(S.settings.fitness || {}, { gym: j.settings.gymPerWeek });
       for (const f of j.foods || []) { const id = 'c:' + f.key; if (F.removed.includes(id) || F.foods[id]) continue; F.foods[id] = { id, name: f.name, brand: f.brand || '', per: f.per, portion: f.portion || { label: 'portion', g: 100 }, pack: f.pack || 0 }; }
       F.rev = j.rev;
     }
@@ -424,7 +424,7 @@ function gymTab(b) {
   const hist = [...S.fit.workouts].sort((a, b) => b.t - a.t);
   const lastOf = r => { const w = hist.find(x => x.routine === r.id); return w ? new Date(w.t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : 'not done yet'; };
   const main = S.fit.routines.filter(r => !r.addon), addons = S.fit.routines.filter(r => r.addon);
-  const nextR = (() => { const last = hist.find(x => x.kind === 'gym' && main.some(r => r.id === x.routine)); if (!last) return main[0]?.id; const i = main.findIndex(r => r.id === last.routine); return main[(i + 1) % main.length]?.id; })();
+  const nextR = (() => { const rot = main.filter(r => !r.extra), last = hist.find(x => x.kind === 'gym' && rot.some(r => r.id === x.routine)); if (!last) return rot[0]?.id; const i = rot.findIndex(r => r.id === last.routine); return rot[(i + 1) % rot.length]?.id; })();
   const exNames = [...new Set(hist.filter(w => w.kind === 'gym').flatMap(w => w.ex.map(e => e.name)))].slice(0, 30);
   b.innerHTML = `
     <div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">This week<span>gym ${wc.gym}/${G.gym} · cardio ${wc.cardio}/${G.cardio}</span></span>
@@ -463,7 +463,7 @@ function startWorkout(r, from) {
   const short = !from && r && !r.addon && isShort();
   const src = from ? from.ex.map(e => ({ name: e.name, sets: e.sets.length, reps: Math.max(...e.sets.map(s => num(s.r))) })) : (r ? (short ? shortEx(r) : r.ex) : []);
   S.fit.active = { id: uid(), start: Date.now(), short, name: from ? from.name : r ? r.name + (short ? ' (short)' : '') : 'Workout', routine: from ? from.routine || '' : r ? r.id : '',
-    ex: src.map(e => ({ name: e.name, equip: exInfo(e.name).t === 'w' ? (from ? eqOf(from.ex.find(x => x.name === e.name), e.name) : guessEq(e.name)) : '', target: { sets: e.sets, reps: e.reps }, effort: e.effort || routineEx(e.name)?.effort || '', note: e.note || routineEx(e.name)?.note || '', circuit: !!(r && r.circuit),
+    ex: src.map(e => ({ name: e.name, equip: exInfo(e.name).t === 'w' ? (from ? eqOf(from.ex.find(x => x.name === e.name), e.name) : (S.fit.equip?.[e.name] || e.equip || guessEq(e.name))) : '', target: { sets: e.sets, reps: e.reps }, effort: e.effort || routineEx(e.name)?.effort || '', note: e.note || routineEx(e.name)?.note || '', circuit: !!(r && r.circuit),
       sets: from ? work(from.ex.find(x => x.name === e.name).sets).map(s => ({ r: s.r, w: s.w, done: false })) : (e.short ? setsFor(e.name, e).slice(0, e.sets) : setsFor(e.name, e)) })) };
   if (r && !r.addon && !from && !short) { const abs = S.fit.routines.find(x => x.addon); if (abs) for (const e of abs.ex) S.fit.active.ex.push({ equip: exInfo(e.name).t === 'w' ? guessEq(e.name) : '', name: e.name, target: { sets: e.sets, reps: e.reps }, effort: e.effort, note: e.note, circuit: !!abs.circuit, sets: setsFor(e.name, e) }); }
   save(); closeSheet(); if (location.hash !== '#/fitness/gym') history.pushState(null, '', '#/fitness/gym'); CUR.sub = 'gym'; rerender();

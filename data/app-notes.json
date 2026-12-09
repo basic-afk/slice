@@ -1,11 +1,12 @@
 {
-  "rev": 23,
+  "rev": 24,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 24)",
+      "title": "To test (builds 6 to 25)",
       "items": [
+        "Build 25: new routine “Abullah upper” in Gym (7 machine exercises, not part of Next up)",
         "Build 24: Gym → Full / Short switch. Short = Intense as planned + Medium at 2 sets, no warm-up, light or abs. Full adds the Abs circuit by itself",
         "Build 23: Machine / Weighted machine / Weights on every weight exercise (remembered, tracked separately) · orange ↓ on any set adds a drop set right after it, × removes it",
         "Build 22: with a workout open, an orange “… in progress · Continue” bar shows at the top of Home and jumps straight back to it",
