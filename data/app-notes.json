@@ -1,11 +1,12 @@
 {
-  "rev": 24,
+  "rev": 25,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 25)",
+      "title": "To test (builds 6 to 26)",
       "items": [
+        "Build 26: Gym shows the 5 main routines (Legs, Push, Pull, Lower, Upper) and an Extra routines section (Abullah upper) · Lower = leg press, split squat, calf raise, back extension · Edit routine → Main / Extra",
         "Build 25: new routine “Abullah upper” in Gym (7 machine exercises, not part of Next up)",
         "Build 24: Gym → Full / Short switch. Short = Intense as planned + Medium at 2 sets, no warm-up, light or abs. Full adds the Abs circuit by itself",
         "Build 23: Machine / Weighted machine / Weights on every weight exercise (remembered, tracked separately) · orange ↓ on any set adds a drop set right after it, × removes it",

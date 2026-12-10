@@ -1,5 +1,5 @@
 {
-  "rev": 3,
+  "rev": 4,
   "updated": "2026-12-10",
   "about": "Claude can update this file: routines and foods here are added to Slice → Fitness the next time it opens. Your own edits and deletions are kept. effort: warmup / light / medium / intense (or two joined with /). Intense = max effort + drop sets, medium = good effort, drop set optional, light = lower weight, full range, feel the muscle.",
   "settings": {
@@ -13,6 +13,56 @@
     "lower-b"
   ],
   "routines": [
+    {
+      "key": "legs",
+      "name": "Legs",
+      "exercises": [
+        {
+          "name": "Squat",
+          "sets": 3,
+          "reps": 8,
+          "effort": "warmup/medium"
+        },
+        {
+          "name": "Leg press",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Leg curl",
+          "sets": 3,
+          "reps": 10,
+          "effort": "medium"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Hip abduction",
+          "sets": 3,
+          "reps": 15,
+          "effort": "light",
+          "note": "Legs open"
+        },
+        {
+          "name": "Hip adduction",
+          "sets": 3,
+          "reps": 15,
+          "effort": "light",
+          "note": "Legs close"
+        },
+        {
+          "name": "Calf raise",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium/intense"
+        }
+      ]
+    },
     {
       "key": "push",
       "name": "Push",
@@ -150,15 +200,10 @@
       ]
     },
     {
-      "key": "legs",
-      "name": "Legs",
+      "key": "lower",
+      "name": "Lower",
+      "replace": true,
       "exercises": [
-        {
-          "name": "Squat",
-          "sets": 3,
-          "reps": 8,
-          "effort": "warmup/medium"
-        },
         {
           "name": "Leg press",
           "sets": 3,
@@ -166,36 +211,24 @@
           "effort": "intense"
         },
         {
-          "name": "Leg curl",
+          "name": "Bulgarian split squat",
           "sets": 3,
           "reps": 10,
-          "effort": "medium"
-        },
-        {
-          "name": "Leg extension",
-          "sets": 3,
-          "reps": 10,
-          "effort": "intense"
-        },
-        {
-          "name": "Hip abduction",
-          "sets": 3,
-          "reps": 15,
-          "effort": "light",
-          "note": "Legs open"
-        },
-        {
-          "name": "Hip adduction",
-          "sets": 3,
-          "reps": 15,
-          "effort": "light",
-          "note": "Legs close"
+          "effort": "medium",
+          "note": "Reps per leg"
         },
         {
           "name": "Calf raise",
           "sets": 3,
           "reps": 12,
-          "effort": "medium/intense"
+          "effort": "intense"
+        },
+        {
+          "name": "Back extension",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium",
+          "note": "Lower back: slow and controlled, hold a plate for extra weight"
         }
       ]
     },
@@ -265,50 +298,6 @@
           "sets": 2,
           "reps": 10,
           "effort": "medium"
-        }
-      ]
-    },
-    {
-      "key": "lower",
-      "name": "Lower",
-      "exercises": [
-        {
-          "name": "Romanian deadlift",
-          "sets": 3,
-          "reps": 8,
-          "effort": "intense",
-          "note": "Hips back, slight knee bend, feel the hamstrings"
-        },
-        {
-          "name": "Bulgarian split squat",
-          "sets": 3,
-          "reps": 10,
-          "effort": "medium",
-          "note": "Reps per leg"
-        },
-        {
-          "name": "Hip thrust",
-          "sets": 3,
-          "reps": 10,
-          "effort": "intense"
-        },
-        {
-          "name": "Leg curl",
-          "sets": 3,
-          "reps": 12,
-          "effort": "medium"
-        },
-        {
-          "name": "Leg extension",
-          "sets": 3,
-          "reps": 12,
-          "effort": "medium"
-        },
-        {
-          "name": "Calf raise",
-          "sets": 3,
-          "reps": 12,
-          "effort": "intense"
         }
       ]
     },
