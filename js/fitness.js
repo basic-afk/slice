@@ -4,6 +4,7 @@ import { S, save, uid, dayKey, extraExport } from './store.js';
 import { icon } from './icons.js';
 import { reorderable } from './reorder.js';
 import { FOODS, EXERCISES, CARDIO, EFFORT } from './fitdata.js';
+import { STRETCHES } from './stretches.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,6 +29,7 @@ export async function initFitness() {
   // routines and foods Claude adds to data/fitness.json
   try {
     const j = await (await fetch('data/fitness.json', { cache: 'no-store' })).json();
+    if (j.stretchRoutines) F.stretchR = j.stretchRoutines;
     if (j.rev > F.rev) {
       for (const k of j.remove || []) F.routines = F.routines.filter(x => x.id !== 'c-' + k);
       for (const r of j.routines || []) { const id = 'c-' + r.key; if (F.removed.includes(id)) continue; const old = F.routines.find(x => x.id === id); if (old && old.edited && !r.replace) continue;
@@ -441,6 +443,7 @@ function gymTab(b) {
       ${addons.length ? `<div class="chips" style="margin-top:8px">${addons.map(r => `<button type="button" data-r="${r.id}">${esc(r.name)} on its own</button>`).join('')}</div>` : ''}
       <button class="go wide" id="gCardio">${icon('run', 18)}&nbsp;Log cardio</button>
       <button class="plain fwide" id="gRout">Edit routines</button></div>
+    ${stretchCard()}
     <div class="glass card"><span class="lbl">History</span>${hist.slice(0, 12).map(w => `<button type="button" class="txr" data-w="${w.id}"><span class="cat-ic" style="--cc:${w.kind === 'gym' ? '#E8590C' : '#3B82F6'};width:40px;height:40px">${icon(w.kind === 'gym' ? 'dumbbell' : 'run', 18)}</span>
       <span class="txr-m"><b>${esc(w.name)}</b><small>${new Date(w.t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · ${w.kind === 'gym' ? `${w.ex.length} exercises · ${w.ex.reduce((a, e) => a + e.sets.length, 0)} sets` : `${w.cardio.min} min${w.cardio.km ? ' · ' + kgTxt(w.cardio.km) + ' km' : ''} · ${EFFORT[w.cardio.effort]}`}</small></span>
       <span class="txr-a"><b>${w.kind === 'gym' ? (w.end ? r0((w.end - w.t) / 6e4) + "'" : '') : r0(w.cardio.kcal)}</b><small>${w.kind === 'gym' ? (w.end ? 'min' : '') : 'kcal'}</small></span></button>`).join('') || '<p class="sub">No workouts yet. Pick one above.</p>'}</div>
@@ -449,6 +452,7 @@ function gymTab(b) {
   // hold a routine card and drag it to change the order (also changes the Next up order)
   b.querySelectorAll('.rgrid').forEach(g => reorderable(g, { item: '.rbtn[data-r]:not([data-r=""])', grid: true, key: x => x.dataset.r, done: ids => {
     const q = [...ids], set = new Set(ids), old = S.fit.routines; S.fit.routines = old.map(r => { if (!set.has(r.id)) return r; const id = q.shift(); return old.find(x => x.id === id); }); S.fit.ownOrder = true; save(); rerender(); } }));
+  bindStretchCard(b);
   b.querySelectorAll('[data-len]').forEach(x => x.onclick = () => { S.settings.fitness.short = x.dataset.len === 'short'; save(); rerender(); });
   $('gCardio').onclick = () => cardioSheet();
   $('gRout').onclick = routinesSheet;
@@ -633,6 +637,118 @@ function routineEdit(r) {
   reorderable(sh, { item: '.rerow', key: x => +x.dataset.i, done: idx => { r.ex = idx.map(i => r.ex[i]); mark(); routineEdit(r); } });
 }
 
+// ================= STRETCHING =================
+// 123 stretches with photos (js/stretches.js) · stretch routines come from data/fitness.json · sessions go to S.fit.stretchLog
+const ST = Object.fromEntries(STRETCHES.map(s => [s.id, s]));
+const stImg = (s, k = 0) => `assets/stretch/${s.id}-${Math.min(k, s.img - 1)}.webp`;
+const KINDS = { hold: 'Hold', move: 'Moving', roller: 'Foam roller' };
+const stMin = r => Math.max(1, Math.round(r.items.reduce((a, x) => a + (x.sec + 8) * (x.sides ? 2 : 1), 0) / 60));
+const daysAgo = t => { const n = Math.round((new Date(fitDay()) - new Date(fitDay(t))) / DAY); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+const LIB = { area: '', kind: '', q: '', solo: false };
+function stretchCard() {
+  const R = (S.fit.stretchR || []).filter(r => r.items.every(x => ST[x.id])), log = S.fit.stretchLog || [], wk = log.filter(x => x.t >= weekStart().getTime()).length;
+  return `<div class="glass card"><span class="lbl" style="display:flex;justify-content:space-between">Stretching<span>${wk} this week</span></span>
+    ${R.map(r => { const last = [...log].reverse().find(x => x.key === r.key); return `<button type="button" class="strow" data-str="${r.key}"><img src="${stImg(ST[r.items[7] ? r.items[7].id : r.items[0].id], 1)}" alt=""><span><b>${esc(r.name)}</b><small>${r.items.length} stretches · about ${stMin(r)} min · ${last ? 'last ' + daysAgo(last.t) : 'not done yet'}</small></span>${icon('play', 20)}</button>`; }).join('')}
+    <button class="plain fwide" id="stLib">${icon('stretch', 18)}&nbsp;All stretches (${STRETCHES.length})</button></div>`;
+}
+function bindStretchCard(b) {
+  b.querySelectorAll('[data-str]').forEach(x => x.onclick = () => stretchIntro((S.fit.stretchR || []).find(r => r.key === x.dataset.str)));
+  const l = $('stLib'); if (l) l.onclick = stretchLib;
+}
+function stretchIntro(r) {
+  if (!r) return;
+  const sh = sheet(`<h2>${esc(r.name)}</h2><p class="sub">${esc(r.about || '')}</p>
+    <div class="stlist">${r.items.map((x, i) => { const s = ST[x.id]; return `<button type="button" class="stli" data-sid="${s.id}"><img src="${stImg(s, 1)}" alt="" loading="lazy"><span><b>${i + 1}. ${esc(s.name)}</b><small>${x.sides ? '2 × ' + x.sec + ' s (each side)' : x.sec + ' s'}${x.note ? ' · ' + esc(x.note) : ''}</small></span></button>`; }).join('')}</div>
+    <p class="sub">Hold each stretch still and breathe slowly. A stretch should pull, never hurt.</p>
+    <button class="go" id="stGo">${icon('play', 18)}&nbsp;Start · about ${stMin(r)} min</button>`, 'tall'); if (!sh) return;
+  sh.querySelectorAll('[data-sid]').forEach(x => x.onclick = () => stretchInfo(x.dataset.sid, () => stretchIntro(r)));
+  $('stGo').onclick = () => stretchPlay(r);
+}
+function stretchLib() {
+  const areas = [...new Set(STRETCHES.map(s => s.area))].sort();
+  const sh = sheet(`<h2>All stretches</h2><input id="slQ" type="search" placeholder="Search stretches" value="${esc(LIB.q)}" autocomplete="off">
+    <div class="chips" id="slA">${['', ...areas].map(a => `<button type="button" data-sa="${a}">${a || 'All areas'}</button>`).join('')}</div>
+    <div class="chips" id="slK">${[['', 'Any type'], ['hold', 'Hold'], ['move', 'Moving'], ['roller', 'Foam roller']].map(([k, n]) => `<button type="button" data-sk="${k}">${n}</button>`).join('')}<button type="button" id="slS">On my own (no partner)</button></div>
+    <p class="sub" id="slN"></p><div class="stgrid" id="slR"></div>`, 'tall'); if (!sh) return;
+  const draw = () => {
+    sh.querySelectorAll('[data-sa]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sa === LIB.area)); sh.querySelectorAll('[data-sk]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sk === LIB.kind)); $('slS').setAttribute('aria-pressed', LIB.solo);
+    const q = LIB.q.trim().toLowerCase(), list = STRETCHES.filter(s => (!LIB.area || s.area === LIB.area) && (!LIB.kind || s.kind === LIB.kind) && (!LIB.solo || !s.partner) && (!q || (s.name + ' ' + s.area + ' ' + s.muscles.join(' ')).toLowerCase().includes(q)));
+    $('slN').textContent = plural(list.length, 'stretch', 'stretches');
+    $('slR').innerHTML = list.map(s => `<button type="button" class="stc" data-sid="${s.id}"><img src="${stImg(s, 1)}" alt="" loading="lazy"><b>${esc(s.name)}</b><small>${esc(s.area)}${s.kind !== 'hold' ? ' · ' + KINDS[s.kind] : ''}${s.partner ? ' · partner' : ''}</small></button>`).join('');
+    sh.querySelectorAll('#slR [data-sid]').forEach(x => x.onclick = () => stretchInfo(x.dataset.sid, stretchLib));
+  };
+  sh.querySelectorAll('[data-sa]').forEach(x => x.onclick = () => { LIB.area = x.dataset.sa; draw(); });
+  sh.querySelectorAll('[data-sk]').forEach(x => x.onclick = () => { LIB.kind = x.dataset.sk; draw(); });
+  $('slS').onclick = () => { LIB.solo = !LIB.solo; draw(); };
+  $('slQ').oninput = e => { LIB.q = e.target.value; draw(); };
+  draw();
+}
+function stretchInfo(id, back) {
+  const s = ST[id]; if (!s) return;
+  const sh = sheet(`${back ? `<button type="button" class="sback" id="siB">${icon('prev', 18)} Back</button>` : ''}<h2>${esc(s.name)}</h2>
+    <div class="stpics">${[...Array(s.img)].map((_, k) => `<figure><img src="${stImg(s, k)}" alt=""><figcaption>${k ? 'Stretch' : 'Start'}</figcaption></figure>`).join('')}</div>
+    <div class="sttags"><span>${esc(s.area)}</span><span>${KINDS[s.kind]}</span><span>${esc(s.level)}</span>${s.partner ? '<span class="warn">Needs a partner</span>' : ''}${s.equip && s.equip !== 'body only' && s.equip !== 'other' ? `<span>${esc(s.equip)}</span>` : ''}</div>
+    <ol class="steps">${s.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <small class="sub">Muscles: ${esc(s.muscles.join(', '))}</small>
+    <div class="row2"><button class="plain" id="siOne">${icon('play', 16)}&nbsp;30 s</button><button class="go" id="siTwo">${icon('play', 16)}&nbsp;Both sides · 2 × 30 s</button></div>`, 'tall'); if (!sh) return;
+  if (back) $('siB').onclick = back;
+  const one = sides => stretchPlay({ key: 'one', name: s.name, items: [{ id, sec: 30, sides }] }, back);
+  $('siOne').onclick = () => one(false); $('siTwo').onclick = () => one(true);
+}
+// guided session: get ready → hold → (switch sides) → next … with a beep at each change
+let stTimer = null, stAudio = null, stLock = null;
+function beep(hi) {
+  try { stAudio = stAudio || new (window.AudioContext || window.webkitAudioContext)(); const o = stAudio.createOscillator(), g = stAudio.createGain(); o.frequency.value = hi ? 880 : 620; g.gain.setValueAtTime(.0001, stAudio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.25, stAudio.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, stAudio.currentTime + .25); o.connect(g).connect(stAudio.destination); o.start(); o.stop(stAudio.currentTime + .3); } catch (e) { /* no sound */ }
+  try { navigator.vibrate && navigator.vibrate(hi ? [80, 60, 80] : 60); } catch (e) { /* no vibration */ }
+}
+function stretchPlay(r, back) {
+  const steps = r.items.flatMap(x => x.sides ? [{ x, side: 1 }, { x, side: 2 }] : [{ x, side: 0 }]);
+  const P = { i: 0, phase: 'ready', end: 0, left: 0, paused: false, start: Date.now() };
+  try { stAudio = stAudio || new (window.AudioContext || window.webkitAudioContext)(); stAudio.resume && stAudio.resume(); } catch (e) { /* no sound */ }
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => { stLock = l; }).catch(() => {}); } catch (e) { /* screen may sleep */ }
+  const readyFor = i => i === 0 ? 6 : steps[i].side === 2 ? 4 : 8;
+  const begin = (i, phase) => { P.i = i; P.phase = phase; P.end = Date.now() + (phase === 'ready' ? readyFor(i) : steps[i].x.sec) * 1000; P.paused = false; draw(); };
+  const stop = () => { clearInterval(stTimer); stTimer = null; try { stLock && stLock.release(); } catch (e) { /* fine */ } stLock = null; };
+  const finish = () => {
+    stop(); const min = Math.max(1, Math.round((Date.now() - P.start) / 6e4));
+    S.fit.stretchLog = S.fit.stretchLog || []; S.fit.stretchLog.push({ id: uid(), t: P.start, key: r.key, name: r.name, min, n: r.items.length }); save();
+    const sh = sheet(`<h2>Done ${icon('check', 24)}</h2><p class="sub">${esc(r.name)} · ${plural(r.items.length, 'stretch', 'stretches')} · ${min} min. Saved to this week.</p><button class="go" id="spOk">Close</button>`); if (!sh) return;
+    beep(true); $('spOk').onclick = () => { closeSheet(); rerender(); };
+  };
+  const draw = () => {
+    const st = steps[P.i], s = ST[st.x.id], next = steps[P.i + 1], ready = P.phase === 'ready';
+    const sh = sheet(`<div class="sphead"><span>${P.i + 1} / ${steps.length}</span><span>${esc(r.name)}</span></div>
+      <div class="spbar"><i style="width:${P.i / steps.length * 100}%"></i></div>
+      <div class="stpics big">${[...Array(s.img)].map((_, k) => `<figure><img src="${stImg(s, k)}" alt=""><figcaption>${k ? 'Stretch' : 'Start'}</figcaption></figure>`).join('')}</div>
+      <h2 class="spname">${esc(s.name)}</h2>
+      ${st.side ? `<span class="spside">${st.side === 1 ? 'First side' : 'Other side'}</span>` : ''}
+      <div class="sptime${ready ? ' ready' : ''}"><small id="spPh">${ready ? (st.side === 2 ? 'Switch sides' : 'Get into position') : 'Hold'}</small><b id="spT"></b></div>
+      ${st.x.note ? `<p class="spnote">${esc(st.x.note)}</p>` : ''}
+      <details class="sphow"><summary>How to do it</summary><ol class="steps">${s.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
+      ${next ? `<small class="sub">Next: ${esc(ST[next.x.id].name)}${next.side === 2 ? ' (other side)' : ''}</small>` : '<small class="sub">Last one</small>'}
+      <div class="spctl"><button type="button" class="plain" id="spPrev" aria-label="Previous" ${P.i ? '' : 'disabled'}>${icon('prev', 22)}</button><button type="button" class="go" id="spPause" aria-label="Pause">${icon(P.paused ? 'play' : 'pause', 24)}</button><button type="button" class="plain" id="spNext" aria-label="Skip">${icon('next', 22)}</button></div>
+      <button type="button" class="plain danger fwide" id="spStop">Stop</button>`, 'tall'); if (!sh) return;
+    sh.querySelector('.txd-x').onclick = sh.parentElement.querySelector('.sheet-bg').onclick = () => { stop(); back ? back() : closeSheet(); };
+    $('spPrev').onclick = () => begin(Math.max(0, P.i - 1), 'ready');
+    $('spNext').onclick = () => P.i + 1 < steps.length ? begin(P.i + 1, 'ready') : finish();
+    $('spPause').onclick = () => { if (P.paused) { P.end = Date.now() + P.left; P.paused = false; } else { P.left = P.end - Date.now(); P.paused = true; } draw(); };
+    $('spStop').onclick = () => { stop(); back ? back() : closeSheet(); };
+    tick();
+  };
+  const tick = () => {
+    const t = $('spT'); if (!t) { stop(); return; }
+    const left = P.paused ? P.left : P.end - Date.now(), sec = Math.max(0, Math.ceil(left / 1000));
+    t.textContent = sec;
+    if (P.paused || left > 0) return;
+    if (P.phase === 'ready') { beep(false); begin(P.i, 'go'); }
+    else if (P.i + 1 < steps.length) { beep(true); begin(P.i + 1, 'ready'); }
+    else finish();
+  };
+  clearInterval(stTimer); stTimer = setInterval(tick, 250);
+  begin(0, 'ready');
+}
+
 // ================= PROGRESS =================
 function progressTab(b) {
   const G = S.settings.fitness, P = G.plan, C = S.settings.calories, tk = dayKey(), keys = weighKeys();
@@ -702,6 +818,7 @@ function weightChart(planAt) {
 export function fitnessHome() {
   const tk = fitDay(), wc = weekCounts();
   const today = workoutsOn(tk).map(w => ({ t: hm(new Date(w.t)), h: w.kind === 'gym' ? `${w.name} · ${plural(w.ex.reduce((a, e) => a + e.sets.length, 0), 'set')}` : `${w.name} · ${w.cardio.min} min · ${r0(w.cardio.kcal)} kcal`, s: w.kind === 'gym' ? 'Gym' : 'Cardio', go: 'fitness/gym', tick: 1 }));
+  (S.fit.stretchLog || []).filter(x => fitDay(x.t) === tk).forEach(x => today.push({ t: hm(new Date(x.t)), h: `${x.name} · ${x.min} min`, s: 'Stretching', go: 'fitness/gym' }));
   if (S.fit.active) today.push({ t: hm(new Date(S.fit.active.start)), h: S.fit.active.name + ' · in progress', s: 'Gym', go: 'fitness/gym' });
   const A = S.fit.active, active = A ? { name: A.name || 'Workout', min: Math.max(0, Math.floor((Date.now() - A.start) / 6e4)), done: A.ex.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0), all: A.ex.reduce((a, e) => a + e.sets.length, 0) } : null;
   return { active, today, line: `Gym ${wc.gym}/${S.settings.fitness.gym} · cardio ${wc.cardio}/${S.settings.fitness.cardio}`, target: dayTarget(tk) };

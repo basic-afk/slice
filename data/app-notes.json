@@ -1,11 +1,12 @@
 {
-  "rev": 27,
+  "rev": 28,
   "updated": "2026-12-08",
   "notes": [
     {
       "key": "to-test",
-      "title": "To test (builds 6 to 28)",
+      "title": "To test (builds 6 to 29)",
       "items": [
+        "Build 29: Gym → Stretching: Flexibility routine (16 stretches, ~18 min, guided timer with beeps and photos) · All stretches library (123 with photos, filter by area/type) · stretch sessions show in Today and 'this week' · check: sound/beep on iPhone, screen stays on",
         "Build 28: hold and drag to move things: home tiles, the small tiles, routine cards in Gym (changes Next up order), exercises in a workout (cards fold while dragging), exercises in Edit routine · Rest timer pill no longer shows when you're not resting",
         "Build 27: Add exercise (and every other Fitness pop-up) scrolls again · Lower now has Hip thrust and Leg extension",
         "Build 26: Gym shows the 5 main routines (Legs, Push, Pull, Lower, Upper) and an Extra routines section (Abullah upper) · Lower = leg press, split squat, calf raise, back extension · Edit routine → Main / Extra",

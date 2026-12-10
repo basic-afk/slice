@@ -34,7 +34,12 @@ const P = {
   run: '<circle cx="14" cy="4.5" r="1.8"/><path d="M9 21l3-6 3 2 1 5M6 11l3-4h5l2 4 3 1M12 15l-1-5"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  prev: '<path d="M15 6l-6 6 6 6"/>',
+  next: '<path d="M9 6l6 6-6 6"/>',
+  stretch: '<circle cx="12" cy="4.5" r="1.8"/><path d="M4 9.5l8 1.5 8-1.5M12 11v4l-4 5.5M12 15l4 5.5"/>'
 };
 export const icon = (k, size = 18) => `<svg class="ic-${k}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;flex:none">${P[k]}</svg>`;
 export const wxIcon = (c, size) => icon(c >= 95 ? 'storm' : c >= 71 && c <= 86 && !(c >= 80 && c <= 82) ? 'snow' : c >= 51 ? 'rain' : c >= 45 ? 'fog' : c >= 2 ? 'cloud' : 'sun', size);

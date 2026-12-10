@@ -1,5 +1,5 @@
 {
-  "rev": 5,
+  "rev": 6,
   "updated": "2026-12-10",
   "about": "Claude can update this file: routines and foods here are added to Slice → Fitness the next time it opens. Your own edits and deletions are kept. effort: warmup / light / medium / intense (or two joined with /). Intense = max effort + drop sets, medium = good effort, drop set optional, light = lower weight, full range, feel the muscle.",
   "settings": {
@@ -390,5 +390,104 @@
       ]
     }
   ],
-  "foods": []
+  "foods": [],
+  "stretchRoutines": [
+    {
+      "key": "flex",
+      "name": "Flexibility",
+      "about": "Legs, hips, lower back and shoulders. Standing first, then the floor. About 18 min. Best after the gym or in the evening, 4–5 times a week.",
+      "items": [
+        {
+          "id": "Arm_Circles",
+          "sec": 40,
+          "note": "Small circles first, then bigger. Both directions. Warms up the shoulders"
+        },
+        {
+          "id": "Shoulder_Stretch",
+          "sec": 30,
+          "sides": true,
+          "note": "Pull the arm across with the other hand. Gentle: stop if the shoulder pinches"
+        },
+        {
+          "id": "One_Arm_Against_Wall",
+          "sec": 30,
+          "sides": true,
+          "note": "Elbow on a wall or door frame, lean in slowly. Gentle on the sore shoulder"
+        },
+        {
+          "id": "Elbows_Back",
+          "sec": 30,
+          "note": "Opens chest and front of the shoulders. Squeeze the shoulder blades softly"
+        },
+        {
+          "id": "Calf_Stretch_Hands_Against_Wall",
+          "sec": 30,
+          "sides": true,
+          "note": "Back heel stays on the floor"
+        },
+        {
+          "id": "Cat_Stretch",
+          "sec": 45,
+          "note": "Move slowly: round your back (cat), then let it sink (cow). Breathe"
+        },
+        {
+          "id": "Childs_Pose",
+          "sec": 45,
+          "note": "Sit back on your heels, arms long, breathe into the lower back"
+        },
+        {
+          "id": "Kneeling_Hip_Flexor",
+          "sec": 40,
+          "sides": true,
+          "note": "Squeeze the glute of the back leg and push the hips forward. Back knee on something soft"
+        },
+        {
+          "id": "Worlds_Greatest_Stretch",
+          "sec": 30,
+          "sides": true,
+          "note": "Lunge, elbow down to the inside of the front foot, then twist and reach up"
+        },
+        {
+          "id": "Seated_Floor_Hamstring_Stretch",
+          "sec": 40,
+          "sides": true,
+          "note": "Lean from the hips with a long back, not by rounding"
+        },
+        {
+          "id": "The_Straddle",
+          "sec": 45,
+          "note": "Legs wide in a V, walk the hands forward. Back straight"
+        },
+        {
+          "id": "Leg-Up_Hamstring_Stretch",
+          "sec": 40,
+          "sides": true,
+          "note": "Lying down, leg up. Use a towel or band around the foot if you can’t reach"
+        },
+        {
+          "id": "Ankle_On_The_Knee",
+          "sec": 40,
+          "sides": true,
+          "note": "Figure four: ankle on the opposite knee, pull the legs in. Hips and glutes"
+        },
+        {
+          "id": "On_Your_Side_Quad_Stretch",
+          "sec": 30,
+          "sides": true,
+          "note": "Push the hip forward to feel it in the front of the hip too"
+        },
+        {
+          "id": "Knee_Across_The_Body",
+          "sec": 30,
+          "sides": true,
+          "note": "Twist for the lower back. Shoulders stay on the floor"
+        },
+        {
+          "id": "Hug_Knees_To_Chest",
+          "sec": 45,
+          "note": "Relax the lower back. Rock gently side to side if it feels good"
+        }
+      ]
+    }
+  ]
 }
