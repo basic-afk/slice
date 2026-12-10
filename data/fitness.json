@@ -1,5 +1,5 @@
 {
-  "rev": 4,
+  "rev": 5,
   "updated": "2026-12-10",
   "about": "Claude can update this file: routines and foods here are added to Slice → Fitness the next time it opens. Your own edits and deletions are kept. effort: warmup / light / medium / intense (or two joined with /). Intense = max effort + drop sets, medium = good effort, drop set optional, light = lower weight, full range, feel the muscle.",
   "settings": {
@@ -216,6 +216,18 @@
           "reps": 10,
           "effort": "medium",
           "note": "Reps per leg"
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": 10,
+          "effort": "intense"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": 12,
+          "effort": "medium"
         },
         {
           "name": "Calf raise",
