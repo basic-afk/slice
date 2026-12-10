@@ -2,10 +2,11 @@
 import { S, load, save, uid, dayKey, onChange, publicExport, toMarkdown, syncNow, DEBUG } from './store.js';
 import { renderNotes, openNote, openSection } from './notes.js';
 import * as Tiles from './tiles.js';
+import { reorderable } from './reorder.js';
 import { icon, wxIcon } from './icons.js';
 import { renderFitness, initFitness, fitnessHome, dayTarget, refreshInbox, fitDay } from './fitness.js';
 
-export const BUILD = 27;
+export const BUILD = 28;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -169,10 +170,16 @@ function renderHome() {
     ['study', 'Study', studyN + ' items', 'Notes & deadlines'],
     ['apps', 'Apps', S.settings.apps.length + ' apps', 'Open anything']
   ];
+  const MO = S.settings.home.minis || [], mpos = id => { const i = MO.indexOf(id); return i < 0 ? 99 : i; };
+  tiles.sort((a, b) => mpos(a[0]) - mpos(b[0]));
   $('homeTiles').innerHTML = tiles.map(([id, n, b, s], i) => `<button class="glass mini" type="button" data-go="${id}"><span class="lbl">${String(i + 6).padStart(2, '0')} — ${n}</span><b>${b}</b><span class="sub">${s}</span></button>`).join('');
   // music
   $('musicTile').hidden = !SP.now; if (SP.now) $('musicTile').innerHTML = `<span class="lbl">Now playing</span><div class="np">${SP.now.img ? `<img src="${esc(SP.now.img)}" alt="">` : ''}<span><b>${esc(SP.now.title)}</b><span class="sub">${esc(SP.now.artist)}</span></span></div>`;
   layoutHome();
+  // hold a tile and drag it to move it (big tiles, and the small tiles among themselves)
+  reorderable($('homeTiles'), { item: '.mini', grid: true, key: x => x.dataset.go, done: ids => { S.settings.home.minis = ids; save(); renderHome(); } });
+  reorderable(document.querySelector('#app .wrap'), { item: '[data-tile]:not([data-tile=top])', skip: '#homeTiles .mini', key: x => x.dataset.tile, done: ids => {
+    const H = S.settings.home; H.order = ids.filter(id => H.order.includes(id)).concat(H.order.filter(id => !ids.includes(id))); save(); renderHome(); } });
   $('buildLbl').textContent = 'Test build ' + BUILD + (DEBUG.fake ? ' · fake data on' : '') + (m.sample ? ' · money is sample data' : '');
 }
 const TICK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:var(--tint)"><path d="M20 6 9 17l-5-5"/></svg>';

@@ -455,3 +455,12 @@ body{position:fixed;inset:0;width:100%}
 .sx.dr{color:#E8590C}
 .sx:active{background:color-mix(in srgb,var(--card) 12%,transparent)}
 .setrow.drop{margin-left:14px}
+
+/* hold-and-drag to reorder */
+[data-tile],.mini,.wkex,.rbtn,.rerow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+.ro-lift{position:relative;z-index:50;box-shadow:0 22px 44px rgba(0,0,0,.38)!important;will-change:transform;transition:none}
+.ro-fold .wkex>:not(.wkex-h){display:none}
+.ro-fold .wkex{padding-top:14px;padding-bottom:14px}
+.ro-active>:not(.ro-lift){transition:transform .18s ease}
+.restpill[hidden]{display:none}

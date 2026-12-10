@@ -2,6 +2,7 @@
 // Everything is stored in Slice's own data (S.food, S.fit, S.settings.calories / .fitness) on this device.
 import { S, save, uid, dayKey, extraExport } from './store.js';
 import { icon } from './icons.js';
+import { reorderable } from './reorder.js';
 import { FOODS, EXERCISES, CARDIO, EFFORT } from './fitdata.js';
 
 const $ = id => document.getElementById(id);
@@ -33,7 +34,7 @@ export async function initFitness() {
         const x = { id, name: r.name, extra: !!r.extra, addon: !!r.addon, circuit: !!r.circuit, note: r.note || '', ex: r.exercises.map(e => ({ name: e.name, sets: e.sets || 3, reps: e.reps || 10, effort: e.effort || '', note: e.note || '', ...(e.equip ? { equip: e.equip } : {}) })), byClaude: true, edited: false };
         if (old) Object.assign(old, x); else F.routines.push(x); }
       const order = (j.routines || []).map(r => 'c-' + r.key), pos = id => { const i = order.indexOf(id); return i < 0 ? 999 : i; };
-      F.routines.sort((a, b) => pos(a.id) - pos(b.id));
+      if (!F.ownOrder) F.routines.sort((a, b) => pos(a.id) - pos(b.id));
       if (j.settings && j.settings.gymPerWeek && j.settings.rev === j.rev) S.settings.fitness = Object.assign(S.settings.fitness || {}, { gym: j.settings.gymPerWeek });
       for (const f of j.foods || []) { const id = 'c:' + f.key; if (F.removed.includes(id) || F.foods[id]) continue; F.foods[id] = { id, name: f.name, brand: f.brand || '', per: f.per, portion: f.portion || { label: 'portion', g: 100 }, pack: f.pack || 0 }; }
       F.rev = j.rev;
@@ -445,6 +446,9 @@ function gymTab(b) {
       <span class="txr-a"><b>${w.kind === 'gym' ? (w.end ? r0((w.end - w.t) / 6e4) + "'" : '') : r0(w.cardio.kcal)}</b><small>${w.kind === 'gym' ? (w.end ? 'min' : '') : 'kcal'}</small></span></button>`).join('') || '<p class="sub">No workouts yet. Pick one above.</p>'}</div>
     ${exNames.length ? `<div class="glass card"><span class="lbl">Exercise progress</span><div class="chips">${exNames.map(n => `<button type="button" data-ex="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>` : ''}`;
   b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => startWorkout(S.fit.routines.find(r => r.id === x.dataset.r)));
+  // hold a routine card and drag it to change the order (also changes the Next up order)
+  b.querySelectorAll('.rgrid').forEach(g => reorderable(g, { item: '.rbtn[data-r]:not([data-r=""])', grid: true, key: x => x.dataset.r, done: ids => {
+    const q = [...ids], set = new Set(ids), old = S.fit.routines; S.fit.routines = old.map(r => { if (!set.has(r.id)) return r; const id = q.shift(); return old.find(x => x.id === id); }); S.fit.ownOrder = true; save(); rerender(); } }));
   b.querySelectorAll('[data-len]').forEach(x => x.onclick = () => { S.settings.fitness.short = x.dataset.len === 'short'; save(); rerender(); });
   $('gCardio').onclick = () => cardioSheet();
   $('gRout').onclick = routinesSheet;
@@ -519,6 +523,8 @@ function activeView(b) {
   $('rpSkip').onclick = () => { restEnd = 0; $('restPill').hidden = true; };
   $('wkX').onclick = () => { if (!confirm('Throw away this workout?')) return; S.fit.active = null; save(); rerender(); };
   $('wkFin').onclick = finishWorkout;
+  // hold an exercise and drag it to change the order (cards fold to their names while you drag)
+  reorderable(b, { item: '.wkex', key: x => +x.dataset.i, compact: 'ro-fold', done: idx => { A.ex = idx.map(i => A.ex[i]); save(); rerender(); } });
 }
 function finishWorkout() {
   const A = S.fit.active, ex = A.ex.map(e => ({ name: e.name, ...(e.equip ? { equip: e.equip } : {}), sets: e.sets.filter(s => s.done).map(s => s.d ? { r: num(s.r), w: num(s.w), d: true } : { r: num(s.r), w: num(s.w) }) })).filter(e => e.sets.length);
@@ -610,7 +616,7 @@ function routinesSheet() {
 function routineEdit(r) {
   const sh = sheet(`<h2>Edit routine</h2><label>Name<input id="reN" value="${esc(r.name)}"></label>
     ${r.addon ? '' : `<div class="eqrow" role="group" aria-label="Where it shows"><button type="button" data-rx="0" aria-pressed="${!r.extra}">Main (in Next up)</button><button type="button" data-rx="1" aria-pressed="${!!r.extra}">Extra</button></div>`}
-    ${r.ex.map((e, i) => `<div class="rerow"><b>${esc(e.name)}</b><label>Sets<input inputmode="numeric" data-res="${i}" value="${e.sets}"></label><label>${exInfo(e.name).t === 's' ? 'Sec' : 'Reps'}<input inputmode="numeric" data-rer="${i}" value="${e.reps}"></label><button class="n-x" data-rex="${i}" aria-label="Remove">×</button>
+    ${r.ex.map((e, i) => `<div class="rerow" data-i="${i}"><b>${esc(e.name)}</b><label>Sets<input inputmode="numeric" data-res="${i}" value="${e.sets}"></label><label>${exInfo(e.name).t === 's' ? 'Sec' : 'Reps'}<input inputmode="numeric" data-rer="${i}" value="${e.reps}"></label><button class="n-x" data-rex="${i}" aria-label="Remove">×</button>
       <select data-ref="${i}" aria-label="Effort for ${esc(e.name)}">${['', 'warmup', 'light', 'medium/light', 'medium', 'medium/intense', 'intense', 'warmup/medium'].map(v => `<option value="${v}"${(e.effort || '') === v ? ' selected' : ''}>${v ? v.split('/').map(x => EFF[x]).join(' / ') : 'No effort level'}</option>`).join('')}</select></div>`).join('')}
     <button class="plain" id="reAdd">+ Add exercise</button>
     <div class="row2"><button class="plain danger" id="reDel">Delete routine</button><button class="go" id="reOk">Done</button></div>`, 'tall'); if (!sh) return;
@@ -624,6 +630,7 @@ function routineEdit(r) {
   $('reAdd').onclick = () => pickExercise(name => { r.ex.push({ name, sets: 3, reps: exInfo(name).t === 's' ? 45 : 10 }); mark(); routineEdit(r); });
   $('reDel').onclick = () => { if (!confirm(`Delete “${r.name}”?`)) return; S.fit.routines = S.fit.routines.filter(x => x !== r); if (r.byClaude) S.fit.removed.push(r.id); save(); routinesSheet(); rerender(); };
   $('reOk').onclick = () => { closeSheet(); rerender(); };
+  reorderable(sh, { item: '.rerow', key: x => +x.dataset.i, done: idx => { r.ex = idx.map(i => r.ex[i]); mark(); routineEdit(r); } });
 }
 
 // ================= PROGRESS =================
