@@ -137,4 +137,4 @@ export async function syncNow() {
 }
 
 // ---------- debug overrides: live only until the app restarts ----------
-export const DEBUG = { fake: false, weather: null, loc: null };
+export const DEBUG = { fake: false, weather: null, time: null, loc: null };

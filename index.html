@@ -39,6 +39,8 @@ body:not(.ready) #map{filter:none!important}
 body.ready #veil{opacity:var(--veil)}
 .layer{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 2.5s ease;overflow:hidden}
 .layer.on{opacity:1}
+#nightL.on.thin{opacity:.3}
+body.is-night #cloudL.on{opacity:.6}
 body:not(.ready) .layer,body:not(.ready) #drops,body:not(.ready) #bolt,body:not(.ready) #flash{opacity:0!important}
 canvas.full{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 120% 80% at 30% 0%,rgba(255,255,255,.95),rgba(215,225,255,.45) 45%,rgba(215,225,255,0) 80%)}
@@ -168,7 +170,7 @@ body.ready #app{opacity:1;transform:none}
     </div>
     <div class="glass card tap" id="musicTile" data-tile="music" hidden></div>
     <div class="minis" id="homeTiles" data-tile="shortcuts"></div>
-    <span class="note" id="buildLbl">Test build 29</span>
+    <span class="note" id="buildLbl">Test build 30</span>
   </div>
 </main>
 
@@ -221,13 +223,20 @@ const LOOKS = {
   clouds:  { tint: '#ECE7D2', colour: .75, grey: .9, bright: 1.02, glass: .20, clock: '#bbb9b6', small: '#363635', card: '#202020', rim: '#f0efef', icon: '#d9d7d4', hl: '#e5f3f4' },
   rain:    { tint: '#98d3ee', colour: .75, grey: .8, bright: .98, glass: .20, clock: '#5172f4', small: '#99bbe5', card: '#020119', rim: '#90c3ed', icon: '#e9f9ff', hl: '#DDE6F0' },
   snow:    { tint: '#dfe6ee', colour: .6, grey: .7, bright: 1.06, glass: .22, clock: '#7d93b5', small: '#4f6078', card: '#14202e', rim: '#ffffff', icon: '#ffffff', hl: '#ffffff' },
-  thunder: { tint: '#98d3ee', colour: .75, grey: .8, bright: .95, glass: .20, clock: '#5172f4', small: '#99bbe5', card: '#020119', rim: '#90c3ed', icon: '#e9f9ff', hl: '#DDE6F0' }
+  thunder: { tint: '#98d3ee', colour: .75, grey: .8, bright: .95, glass: .20, clock: '#5172f4', small: '#99bbe5', card: '#020119', rim: '#90c3ed', icon: '#e9f9ff', hl: '#DDE6F0' },
+  // build 30: the same weather after dark (always the dark night look, with that weather's colour)
+  n_clouds:  { tint: '#363a42', colour: .65, grey: .6, bright: .82, glass: .10, clock: '#d0d3d9', small: '#8c929c', card: '#e8e8e8', rim: '#ffffff', icon: '#b9bec6', hl: '#ffffff' },
+  n_rain:    { tint: '#2c3a4c', colour: .70, grey: .6, bright: .84, glass: .10, clock: '#9ab6ff', small: '#7d95ba', card: '#e8eef8', rim: '#cfe0ff', icon: '#cfe3ff', hl: '#DDE6F0' },
+  n_thunder: { tint: '#2a3446', colour: .70, grey: .6, bright: .80, glass: .10, clock: '#b7a8ff', small: '#8590b8', card: '#e8eef8', rim: '#d6d0ff', icon: '#d8deff', hl: '#ffe680' },
+  n_snow:    { tint: '#3e4858', colour: .55, grey: .5, bright: .95, glass: .12, clock: '#dbe8f7', small: '#93a6c0', card: '#f2f6fb', rim: '#ffffff', icon: '#ffffff', hl: '#ffffff' }
 };
+// weather k ('sun' = clear) + dark → which look
+const lookKey = (k, dark) => !dark ? k : k === 'sun' ? 'night' : 'n_' + k;
 const lum = h => { const n = parseInt(h.slice(1, 7), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
 const rgba = (h, a) => { const n = parseInt(h.slice(1, 7), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
-let scene = 'night';
+let scene = 'sun', isNight = true;
 function applyLook(k) {
-  const L = LOOKS[k], dark = lum(L.tint) < .45, r = document.documentElement.style, night = k === 'night';
+  const L = LOOKS[k], dark = lum(L.tint) < .45, r = document.documentElement.style, night = k === 'night' || k.startsWith('n_');
   r.setProperty('--tint', L.tint); r.setProperty('--clock', L.clock); r.setProperty('--rim', L.rim); r.setProperty('--hl', L.hl);
   r.setProperty('--small', L.small); r.setProperty('--smallsub', rgba(L.small, .8)); r.setProperty('--card', L.card); r.setProperty('--cardsub', rgba(L.card, .72));
   r.setProperty('--icon', L.icon); $('rimColour').setAttribute('flood-color', L.rim);
@@ -238,7 +247,8 @@ function applyLook(k) {
 }
 
 // =============== WEATHER ICONS (temperature cut out) ===============
-function iconSVG(k, temp) {
+function iconSVG(k, temp, dark) {
+  if (k === 'sun' && dark) k = 'night';
   const t = (x, y) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter Tight" font-weight="800" font-size="19" fill="#000">${temp}</text>`;
   const cloud = (dy) => `<g transform="translate(0,${dy})"><circle cx="27" cy="46" r="13"/><circle cx="44" cy="36" r="18"/><circle cx="59" cy="48" r="11"/><rect x="14" y="44" width="56" height="15" rx="7.5"/></g>`;
   let shapes, mask = '', txt;
@@ -248,8 +258,10 @@ function iconSVG(k, temp) {
   else { shapes = cloud(-8); txt = t(42, 46); }
   const extra = k === 'snow' ? '<g fill="#fff" stroke="#9fb3cc" stroke-width="1"><circle cx="28" cy="66" r="3.4"/><circle cx="42" cy="72" r="3.4"/><circle cx="56" cy="66" r="3.4"/></g>' : k === 'rain' ? '<g stroke="#3B9BFF" stroke-width="4" stroke-linecap="round"><line x1="28" y1="60" x2="24" y2="72"/><line x1="42" y1="60" x2="38" y2="72"/><line x1="56" y1="60" x2="52" y2="72"/></g>'
     : k === 'thunder' ? '<path d="M44 56 L34 70 L42 70 L37 80 L52 63 L44 63 L49 56 Z" fill="#FFD21F"/>' : '';
-  return `<svg width="76" height="76" viewBox="0 0 80 80" role="img" aria-label="${k}"><defs><mask id="cut"><rect width="80" height="80" fill="#fff"/>${mask}${txt}</mask></defs>`
-    + `<g mask="url(#cut)" style="fill:var(--icon);stroke:var(--icon)">${shapes}</g>${extra}</svg>`;
+  // after dark a small moon peeks out behind clouds, rain, snow and thunder
+  const moon = dark && k !== 'night' ? `<mask id="mcut"><rect width="80" height="80" fill="#fff"/><circle cx="72" cy="6" r="11" fill="#000"/></mask><g mask="url(#mcut)" style="fill:var(--icon);opacity:.85"><circle cx="64" cy="14" r="12"/></g>` : '';
+  return `<svg width="76" height="76" viewBox="0 0 80 80" role="img" aria-label="${dark ? 'night ' : ''}${k}"><defs><mask id="cut"><rect width="80" height="80" fill="#fff"/>${mask}${txt}</mask></defs>`
+    + `${moon}<g mask="url(#cut)" style="fill:var(--icon);stroke:var(--icon)">${shapes}</g>${extra}</svg>`;
 }
 
 // =============== CLOCK + DATE ===============
@@ -319,7 +331,7 @@ function sizeFx() {
 }
 function grabBackdrop() {                       // what the drops see: a sharp copy of the map behind them
   try { const mc = map.getCanvas(); shx.clearRect(0, 0, W, H); shx.drawImage(mc, 0, mapShift * (mc.height / mc.clientHeight), mc.width, H * (mc.height / mc.clientHeight), 0, 0, W, H);
-    const L = LOOKS[scene]; shx.fillStyle = rgba(L.tint, .25); shx.fillRect(0, 0, W, H); } catch (e) {}
+    const L = LOOKS[lookKey(scene, isNight)]; shx.fillStyle = rgba(L.tint, .25); shx.fillRect(0, 0, W, H); } catch (e) {}
 }
 const newStreak = any => ({ x: Math.random() * (W + 80), y: any ? Math.random() * H : -40, l: 14 + Math.random() * 26, v: 900 + Math.random() * 700, o: .08 + Math.random() * .14 });
 function landR() { const p = Math.random(); return p < .6 ? rnd(1.2, 3) : p < .92 ? rnd(3, 6) : rnd(6, 9); }
@@ -450,18 +462,23 @@ function fxFrame(now) {
   requestAnimationFrame(fxFrame);
 }
 
-function setScene(k, level) {
-  scene = k; applyLook(k);
-  $('sunL').classList.toggle('on', k === 'sun'); $('snowL').classList.toggle('on', k === 'snow'); $('cloudL').classList.toggle('on', k === 'clouds'); $('nightL').classList.toggle('on', k === 'night');
+function setScene(k, level, dark) {
+  if (k === 'night') { k = 'sun'; dark = true; }      // old name for a clear night
+  if (dark === undefined) dark = isNight;
+  scene = k; isNight = !!dark; applyLook(lookKey(k, isNight));
+  document.body.classList.toggle('is-night', isNight);
+  // night: stars when clear, a few faint ones through clouds; no sun after dark
+  $('sunL').classList.toggle('on', k === 'sun' && !isNight); $('snowL').classList.toggle('on', k === 'snow'); $('cloudL').classList.toggle('on', k === 'clouds');
+  $('nightL').classList.toggle('on', isNight && (k === 'sun' || k === 'clouds')); $('nightL').classList.toggle('thin', k === 'clouds');
   $('streaks').classList.toggle('on', k === 'rain' || k === 'thunder');
   rainLevel = k === 'rain' ? (level || 'medium') : k === 'thunder' ? 'light' : null;
   storm = k === 'thunder'; if (storm) { nextStrike = performance.now() + 1500; nextSheet = performance.now() + 3000; }
-  $('wicon').innerHTML = iconSVG(k, lastTemp);
+  $('wicon').innerHTML = iconSVG(k, lastTemp, isNight);
 }
 
 // =============== LIVE WEATHER ===============
-let live = null, lastTemp = '–°', forced = 'live';
-const cat = (c, day) => c >= 95 ? 'thunder' : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) ? 'rain' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c === 2 || c === 3 || c === 45 || c === 48) ? 'clouds' : day ? 'sun' : 'night';
+let live = null, lastTemp = '–°', forced = 'live', forcedTime = 'live';
+const cat = (c, day) => c >= 95 ? 'thunder' : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) ? 'rain' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c === 2 || c === 3 || c === 45 || c === 48) ? 'clouds' : 'sun';
 const NAME = { snow: 'Snow', thunder: 'Thunder', rain: 'Rain', clouds: 'Clouds', sun: 'Clear skies', night: 'Clear skies' };
 const hhmm = iso => iso.slice(11, 16);
 async function loadWeather(p) {
@@ -469,28 +486,33 @@ async function loadWeather(p) {
     const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat.toFixed(3) + '&longitude=' + p.lng.toFixed(3)
       + '&current=temperature_2m,weather_code,is_day,precipitation&hourly=weather_code,is_day,precipitation&daily=sunrise,sunset&forecast_days=2&timezone=auto';
     const d = await (await fetch(u)).json(), c = d.current;
-    const k = cat(c.weather_code, c.is_day === 1), clearish = x => x === 'sun' || x === 'night' ? 'clear' : x;
+    const k = cat(c.weather_code), dark = c.is_day !== 1, clearish = x => x;
     const level = c.precipitation >= 4 ? 'heavy' : c.precipitation >= 1 ? 'medium' : 'light';
     // next change in the weather type
     const i0 = d.hourly.time.findIndex(t => t >= c.time.slice(0, 13)); let next = 'No change for the next 12 hours';
     for (let i = Math.max(0, i0 + 1); i < Math.min(d.hourly.time.length, i0 + 13); i++) {
-      const kk = cat(d.hourly.weather_code[i], d.hourly.is_day[i] === 1);
+      const kk = cat(d.hourly.weather_code[i]);
       if (clearish(kk) !== clearish(k)) { const h = i - i0; next = NAME[kk] + (h <= 3 ? ` in ${h} hour${h > 1 ? 's' : ''}` : ` from ${hhmm(d.hourly.time[i])}`); break; }
     }
     const nowIso = c.time, sr = d.daily.sunrise, ss = d.daily.sunset;
     $('sunTxt').textContent = nowIso < sr[0] ? 'Sunrise at ' + hhmm(sr[0]) : nowIso < ss[0] ? 'Sunset at ' + hhmm(ss[0]) : 'Sunrise at ' + hhmm(sr[1]);
     lastTemp = Math.round(c.temperature_2m) + '°'; $('tempTxt').textContent = lastTemp; $('nextTxt').textContent = next;
-    live = { k, level }; if (forced === 'live') setScene(k, level); else $('wicon').innerHTML = iconSVG(scene, lastTemp);
+    live = { k, level, dark }; applyForced();
   } catch (e) { $('nextTxt').textContent = 'Weather unavailable right now'; }
 }
 async function loadPlace(p) {
   try { const d = await (await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + p.lat + '&longitude=' + p.lng + '&localityLanguage=en')).json();
     $('place').textContent = d.city || d.locality || 'Here'; document.dispatchEvent(new CustomEvent('slice:place', { detail: d.city || d.locality || '' })); } catch (e) { $('place').textContent = 'Here'; }
 }
-function setForced(k, lvl) {                         // used by Settings → Debug (not saved)
-  forced = k || 'live';
-  if (forced === 'live') { if (live) setScene(live.k, live.level); } else setScene(forced, lvl);
+let forcedLvl;
+function applyForced() {
+  const dark = forcedTime === 'live' ? (live ? live.dark : isNight) : forcedTime === 'night';
+  if (forced === 'live') { if (live) setScene(live.k, live.level, dark); else setScene(scene, undefined, dark); }
+  else if (forced === 'night') setScene('sun', forcedLvl, forcedTime === 'day' ? false : true);
+  else setScene(forced, forcedLvl, dark);
 }
+function setForced(k, lvl) { forced = k || 'live'; forcedLvl = lvl; applyForced(); }      // used by Settings → Debug (not saved)
+function setForcedTime(t) { forcedTime = t || 'live'; applyForced(); }
 
 // =============== MAP (satellite, then your backdrop) ===============
 const EXTRA = 520;                                   // the map is taller than the screen so it can drift behind the cards
@@ -672,11 +694,11 @@ function forceLoc(p) {
   if (settled) map.jumpTo({ center: [q.lng, q.lat], zoom: zoomFor() });
   loadWeather(q); loadPlace(q);
 }
-window.slice = { setForced, replay, forceLoc, best: () => forcedLoc || best || saved || DEFAULT, live: () => live, setParallax: on => { parallax = on; placeMap(); } };
+window.slice = { setForced, setForcedTime, replay, forceLoc, best: () => forcedLoc || best || saved || DEFAULT, live: () => live, setParallax: on => { parallax = on; placeMap(); } };
 
 // =============== GO ===============
 addEventListener('resize', () => { resize3(); sizeFx(); });
-sizeFx(); setScene('night');
+sizeFx(); setScene('sun', undefined, (() => { const h = new Date().getHours(); return h < 7 || h >= 17; })());
 requestAnimationFrame(tick3); requestAnimationFrame(fxFrame);
 }
 </script>

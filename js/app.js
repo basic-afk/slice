@@ -6,7 +6,7 @@ import { reorderable } from './reorder.js';
 import { icon, wxIcon } from './icons.js';
 import { renderFitness, initFitness, fitnessHome, dayTarget, refreshInbox, fitDay } from './fitness.js';
 
-export const BUILD = 29;
+export const BUILD = 30;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n, d = 2) => '€' + (+n || 0).toFixed(d);
@@ -457,7 +457,8 @@ RENDER.settings = (el, sub) => {
   } else if (sub === 'debug') {
     const W = DEBUG.weather;
     h = `<p class="sub pad">Nothing here is saved. Everything goes back to normal when you close the app, or tap “Reset debug”.</p>
-      <h3>Force weather</h3><div class="chips pad">${[['live', 'Live'], ['sun', 'Sun'], ['clouds', 'Clouds'], ['rain:light', 'Rain · light'], ['rain:medium', 'Rain · medium'], ['rain:heavy', 'Rain · heavy'], ['thunder', 'Thunder'], ['snow', 'Snow'], ['night', 'Night']].map(([v, n]) => `<button data-wx="${v}" aria-pressed="${(W || 'live') === v}">${n}</button>`).join('')}</div>
+      <h3>Force weather</h3><div class="chips pad">${[['live', 'Live'], ['sun', 'Sun'], ['clouds', 'Clouds'], ['rain:light', 'Rain · light'], ['rain:medium', 'Rain · medium'], ['rain:heavy', 'Rain · heavy'], ['thunder', 'Thunder'], ['snow', 'Snow'], ['night', 'Clear night']].map(([v, n]) => `<button data-wx="${v}" aria-pressed="${(W || 'live') === v}">${n}</button>`).join('')}</div>
+      <h3>Force time of day</h3><div class="chips pad">${[['live', 'Live'], ['day', 'Day'], ['night', 'Night']].map(([v, n]) => `<button data-tod="${v}" aria-pressed="${(DEBUG.time || 'live') === v}">${n}</button>`).join('')}</div>
       <h3>Force location</h3><div class="chips pad">${[['live', 'Live'], ['50.8798,4.7005', 'Leuven'], ['52.3676,4.9041', 'Amsterdam'], ['50.8466,4.3528', 'Brussels'], ['59.9139,10.7522', 'Oslo'], ['custom', 'Custom…']].map(([v, n]) => `<button data-loc="${v}" aria-pressed="${(DEBUG.loc ? DEBUG.loc.key : 'live') === v}">${n}</button>`).join('')}</div>
       <h3>Test</h3><div class="chips pad"><button id="dbIntro">Replay intro</button><button id="dbFake" aria-pressed="${DEBUG.fake}">Fake data</button><button id="dbCap">Test capture sorting</button><button id="dbReset">Reset debug</button></div>
       <h3>Map cache</h3><div class="glass list" id="dbLocs"><p class="sub pad">Loading…</p></div>
@@ -491,6 +492,7 @@ RENDER.settings = (el, sub) => {
   }
   if (sub === 'debug') {
     el.querySelectorAll('[data-wx]').forEach(b => b.onclick = () => { const v = b.dataset.wx; DEBUG.weather = v === 'live' ? null : v; const [k, lvl] = v.split(':'); SL().setForced?.(k, lvl); RENDER.settings(el, sub); });
+    el.querySelectorAll('[data-tod]').forEach(b => b.onclick = () => { const v = b.dataset.tod; DEBUG.time = v === 'live' ? null : v; SL().setForcedTime?.(v); RENDER.settings(el, sub); });
     el.querySelectorAll('[data-loc]').forEach(b => b.onclick = () => { let v = b.dataset.loc;
       if (v === 'custom') { v = prompt('Latitude, longitude (e.g. 48.8566, 2.3522)'); if (!v) return; }
       if (v === 'live') { DEBUG.loc = null; SL().forceLoc?.(null); } else { const [lat, lng] = v.split(',').map(Number); if (isNaN(lat) || isNaN(lng)) return toast('That is not a location'); DEBUG.loc = { key: b.dataset.loc, lat, lng }; SL().forceLoc?.({ lat, lng, acc: 50, src: 'debug' }); }
@@ -498,7 +500,7 @@ RENDER.settings = (el, sub) => {
     $('dbIntro').onclick = () => { go('home'); setTimeout(() => SL().replay?.(), 200); };
     $('dbFake').onclick = () => { DEBUG.fake = !DEBUG.fake; RENDER.settings(el, sub); renderHome(); };
     $('dbCap').onclick = () => { const t = prompt('Type something to see where it would go', 'dentist tomorrow at 15:00'); if (t) { const c = classify(t); alert('→ ' + c.dest + (c.date ? ' · ' + c.date : '') + (c.time ? ' ' + c.time : '') + (c.due ? ' · due ' + c.due : '')); } };
-    $('dbReset').onclick = () => { DEBUG.fake = false; DEBUG.weather = null; DEBUG.loc = null; SL().setForced?.('live'); SL().forceLoc?.(null); RENDER.settings(el, sub); renderHome(); toast('Debug reset'); };
+    $('dbReset').onclick = () => { DEBUG.fake = false; DEBUG.weather = null; DEBUG.time = null; DEBUG.loc = null; SL().setForced?.('live'); SL().setForcedTime?.('live'); SL().forceLoc?.(null); RENDER.settings(el, sub); renderHome(); toast('Debug reset'); };
     $('dbClr').onclick = async () => { await Tiles.clear(false); toast('Visited places cleared (Leuven kept)'); RENDER.settings(el, sub); };
     $('dbClrAll').onclick = async () => { if (!confirm('Delete all saved map tiles, also Leuven? It downloads again next time.')) return; await Tiles.clear(true); toast('Map cache cleared'); RENDER.settings(el, sub); };
     $('dbDl').onclick = () => { Tiles.visit({ lat: 50.8798, lng: 4.7005 }).then(() => RENDER.settings(el, sub)); toast('Downloading Leuven in the background'); };
